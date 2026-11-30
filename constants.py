@@ -329,7 +329,7 @@ MIN_YEAR_BUILDINGS_3D = 1970
 OKRES_DOSTEPNYCH_DANYCH_LOD = range(MIN_YEAR_BUILDINGS_3D, CURRENT_YEAR + 1)
 
 FEED_URL = 'https://qgisfeed.envirosolutions.pl/'
-INDUSTRIES_URL = 'https://qgisfeed.enviro-dev.pl/industries/'
+INDUSTRIES_URL = 'https://qgisfeed.envirosolutions.pl/api/v1/industries/'
 INDUSTRIES_TIMEOUT_MS = 3000
 
 # Klucze QgsSettings wspólne dla wszystkich wtyczek EnviroSolutions w profilu QGIS
