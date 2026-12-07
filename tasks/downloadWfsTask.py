@@ -29,11 +29,17 @@ class DownloadWfsTask(QgsTask):
 
         for url in self.urlList:
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
             fileName = url.split("/")[-1]
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {fileName}')
-            status, self.exception = self.service_api.retreiveFile(url=url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {fileName}"
+            )
+            status, self.exception = self.service_api.retreiveFile(
+                url=url, destFolder=self.folder, obj=self
+            )
             if status is True:
                 objs += 1
             self.setProgress(self.progress() + 100 / total)
@@ -51,19 +57,28 @@ class DownloadWfsTask(QgsTask):
         """
 
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane WFS')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane WFS zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane WFS")
+            MessageUtils.pushSuccess(
+                self.iface, "Udało się! Dane WFS zostały pobrane."
+            )
 
         elif result is False:
-            MessageUtils.pushLogWarning('Nie pobrano pełnego zbioru danych')
-            MessageUtils.pushWarning(self.iface, 'Nie pobrano pełnego zbioru danych')
+            MessageUtils.pushLogWarning("Nie pobrano pełnego zbioru danych")
+            MessageUtils.pushWarning(
+                self.iface, "Nie pobrano pełnego zbioru danych"
+            )
         else:
             if self.exception is None:
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych WFS')
+                MessageUtils.pushLogWarning("Nie udało się pobrać danych WFS")
             elif isinstance(self.exception, BaseException):
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych WFS. Wystąpił błąd: ' + str(self.exception))
-            MessageUtils.pushWarning(self.iface, 'Dane WFS nie zostały pobrane.')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych WFS. Wystąpił błąd: "
+                    + str(self.exception)
+                )
+            MessageUtils.pushWarning(
+                self.iface, "Dane WFS nie zostały pobrane."
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych WFS')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych WFS")
         super().cancel()

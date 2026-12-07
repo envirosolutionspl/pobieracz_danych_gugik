@@ -29,10 +29,16 @@ class DownloadWizKartoTask(QgsTask):
         results = []
         for wizKarto in self.wizKartoList:
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {wizKarto.url}')
-            res, self.exception = self.service_api.retreiveFile(url=wizKarto.url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {wizKarto.url}"
+            )
+            res, self.exception = self.service_api.retreiveFile(
+                url=wizKarto.url, destFolder=self.folder, obj=self
+            )
             self.setProgress(self.progress() + 100 / total)
             results.append(res)
         if not any(results):
@@ -51,36 +57,50 @@ class DownloadWizKartoTask(QgsTask):
         result is the return value from self.run.
         """
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane wizualizacji kartograficznej BDOT10k')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane wizualizacji kartograficznej BDOT10k zostały pobrane.')
+            MessageUtils.pushLogInfo(
+                "Pobrano dane wizualizacji kartograficznej BDOT10k"
+            )
+            MessageUtils.pushSuccess(
+                self.iface,
+                "Udało się! Dane wizualizacji kartograficznej "
+                "BDOT10k zostały pobrane.",
+            )
         else:
             if self.exception is None:
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych wizualizacji kartograficznej BDOT10k')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych wizualizacji "
+                    "kartograficznej BDOT10k"
+                )
             elif isinstance(self.exception, BaseException):
-                MessageUtils.pushLogWarning("Nie udało się pobrać danych wizualizacji kartograficznej BDOT10k. Wystąpił błąd: " + str(self.exception))
-            MessageUtils.pushWarning(self.iface, 'Dane wizualizacji kartograficznej BDOT10k nie zostały pobrane.')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych wizualizacji "
+                    "kartograficznej BDOT10k. Wystąpił błąd: "
+                    + str(self.exception)
+                )
+            MessageUtils.pushWarning(
+                self.iface,
+                "Dane wizualizacji kartograficznej "
+                "BDOT10k nie zostały pobrane.",
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych wizualizacji kartograficznej BDOT10k')
+        MessageUtils.pushLogWarning(
+            "Anulowano pobieranie danych wizualizacji kartograficznej BDOT10k"
+        )
         super().cancel()
 
     def createCsvReport(self):
         date = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-        csvFilename = 'pobieracz_wizualizacja_kartograficzna_BDOT10k_%s.txt' % date
+        csvFilename = (
+            "pobieracz_wizualizacja_kartograficzna_BDOT10k_%s.txt" % date
+        )
 
-        with open(os.path.join(self.folder, csvFilename), 'w') as csvFile:
-            naglowki = [
-                'nazwa_pliku',
-                'Data',
-                'Skala',
-                'Godło'
-            ]
-            csvFile.write(','.join(naglowki) + '\n')
+        with open(os.path.join(self.folder, csvFilename), "w") as csvFile:
+            naglowki = ["nazwa_pliku", "Data", "Skala", "Godło"]
+            csvFile.write(",".join(naglowki) + "\n")
             for wizKarto in self.wizKartoList:
                 fileName = wizKarto.url.split("/")[-1]
-                csvFile.write('%s,%s,%s,%s\n' % (
-                    fileName,
-                    wizKarto.data,
-                    wizKarto.skala,
-                    wizKarto.godlo
-                ))
+                csvFile.write(
+                    "%s,%s,%s,%s\n"
+                    % (fileName, wizKarto.data, wizKarto.skala, wizKarto.godlo)
+                )

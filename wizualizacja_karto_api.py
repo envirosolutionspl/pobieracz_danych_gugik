@@ -3,34 +3,40 @@ import re
 from .constants import (
     WIZUALIZACJA_KARTO_WMS_URL,
     WIZUALIZACJA_KARTO_CONFIG,
-    WMS_GET_FEATURE_INFO_PARAMS
+    WMS_GET_FEATURE_INFO_PARAMS,
 )
 from .utils import ServiceAPI
 from .models import Wizualizacja_karto
 
-# TODO zmiana sposobu zapisu danych z requesta na słownik jak w innych przypadkach
+# TODO zmiana sposobu zapisu danych z
+# requesta na słownik jak w innych przypadkach
 
 
 def getWizualizacjaKartoListbyPoint1992(point, skala):
-    """Zwraca listę dostępnych do pobrania wizualizacji kartograficznych BDOT10k na podstawie
+    """Zwraca listę dostępnych do pobrania
+    wizualizacji kartograficznych BDOT10k na podstawie
     zapytania GetFeatureInfo z usługi WMS"""
     x = point.x()
     y = point.y()
 
     config = WIZUALIZACJA_KARTO_CONFIG.get(skala)
 
-    layers = config['layers']
-    skala_m = config['label']
+    layers = config["layers"]
+    skala_m = config["label"]
 
     params = WMS_GET_FEATURE_INFO_PARAMS.copy()
-    params.update({
-        'layers': ','.join(layers),
-        'bbox': '%f,%f,%f,%f' % (x - 50, y - 50, x + 50, y + 50),
-        'query_layers': ','.join(layers)
-    })
+    params.update(
+        {
+            "layers": ",".join(layers),
+            "bbox": "%f,%f,%f,%f" % (x - 50, y - 50, x + 50, y + 50),
+            "query_layers": ",".join(layers),
+        }
+    )
     service_api = ServiceAPI()
-    resp = service_api.getRequest(params=params, url=WIZUALIZACJA_KARTO_WMS_URL)
-    url_wzorzec = re.compile(r'http.+.pdf')
+    resp = service_api.getRequest(
+        params=params, url=WIZUALIZACJA_KARTO_WMS_URL
+    )
+    url_wzorzec = re.compile(r"http.+.pdf")
     data_wzorzec = re.compile(r"(\d{4}-\d{1,2}-\d{1,2})")
     if resp[0]:
         wizKartoElementsUrl = url_wzorzec.findall(resp[1])
@@ -38,7 +44,7 @@ def getWizualizacjaKartoListbyPoint1992(point, skala):
         params = {}
         id = 0
         for wizKartoElement in wizKartoElementsUrl:
-            godlo = wizKartoElement.split('/')[-1].split('.')[0]
+            godlo = wizKartoElement.split("/")[-1].split(".")[0]
             wizKartoElementsData = data_wzorzec.findall(resp[1])[id]
             id = id + 1
             params["url"] = wizKartoElement

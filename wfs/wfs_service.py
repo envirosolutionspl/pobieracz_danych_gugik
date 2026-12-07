@@ -36,17 +36,23 @@ class WfsFetch:
             WFS_URL_MAPPING[serviceName],
             partial(self._onCapabilitiesFetched, serviceName, on_done),
             params=WFS_CAPABILITIES_PARAMS,
-            timeout_ms=WFS_CAPABILITIES_TIMEOUT_MS
+            timeout_ms=WFS_CAPABILITIES_TIMEOUT_MS,
         )
 
     def _onCapabilitiesFetched(self, serviceName, on_done, fetch_result):
-        """GetCapabilities -> lista warstw (zapisana w cache); pusty słownik przy błędzie."""
+        """
+        GetCapabilities -> lista warstw
+        (zapisana w cache); pusty słownik przy błędzie.
+        """
         is_success, result = fetch_result
         if is_success:
             is_success, result = parseTypenamesFromCapabilities(result)
         if not is_success:
             self.errors.append(result)
-            MessageUtils.pushLogWarning('Błąd pobierania warstw usługi WFS %s: %s' % (serviceName, result))
+            MessageUtils.pushLogWarning(
+                "Błąd pobierania warstw usługi WFS %s: %s"
+                % (serviceName, result)
+            )
             on_done({})
             return
         self.cachedTypenamesDict[serviceName] = result
@@ -63,12 +69,15 @@ class WfsFetch:
             self.cachedTypenamesDict[serviceName] = resp[1]
         else:
             self.errors.append(resp[1])
-            MessageUtils.pushLogWarning('Błąd pobierania warstw usługi WFS %s: %s' % (serviceName, resp[1]))
+            MessageUtils.pushLogWarning(
+                "Błąd pobierania warstw usługi WFS %s: %s"
+                % (serviceName, resp[1])
+            )
 
     def getTypenamesByServiceName(self, serviceName):
         if serviceName not in WFS_URL_MAPPING:
             # podano nieistniejącą nazwę usługi
-            raise Exception('podano nieistniejącą nazwę usługi')
+            raise Exception("podano nieistniejącą nazwę usługi")
         if serviceName not in self.cachedTypenamesDict:
             # nie ma listy w cache, spróbuj pobrać
             self.__cacheTypenamesForService(serviceName)
@@ -93,13 +102,14 @@ class WfsFetch:
 
         # Agregacja i uproszczenie geometrii
         aggregation = processing.run(
-            "native:aggregate", {
-                'INPUT': layer,
-                'GROUP_BY': 'NULL',
-                'AGGREGATES': [],
-                'OUTPUT': 'TEMPORARY_OUTPUT'
-            }
-        )['OUTPUT']
+            "native:aggregate",
+            {
+                "INPUT": layer,
+                "GROUP_BY": "NULL",
+                "AGGREGATES": [],
+                "OUTPUT": "TEMPORARY_OUTPUT",
+            },
+        )["OUTPUT"]
 
         feat = aggregation.getFeature(1)
         length = feat.geometry().length()
@@ -107,25 +117,27 @@ class WfsFetch:
         for poziom in POZIOMY_UPROSZCZENIA.keys():
             if length <= poziom:
                 simplification = processing.run(
-                    "native:simplifygeometries", {
-                        'INPUT': aggregation,
-                        'METHOD': 1,
-                        'TOLERANCE': POZIOMY_UPROSZCZENIA[poziom],
-                        'OUTPUT': 'TEMPORARY_OUTPUT'
-                    }
+                    "native:simplifygeometries",
+                    {
+                        "INPUT": aggregation,
+                        "METHOD": 1,
+                        "TOLERANCE": POZIOMY_UPROSZCZENIA[poziom],
+                        "OUTPUT": "TEMPORARY_OUTPUT",
+                    },
                 )
                 break
         else:
             simplification = processing.run(
-                "native:simplifygeometries", {
-                    'INPUT': aggregation,
-                    'METHOD': 1,
-                    'TOLERANCE': POZIOMY_UPROSZCZENIA[50000000],
-                    'OUTPUT': 'TEMPORARY_OUTPUT'
-                }
+                "native:simplifygeometries",
+                {
+                    "INPUT": aggregation,
+                    "METHOD": 1,
+                    "TOLERANCE": POZIOMY_UPROSZCZENIA[50000000],
+                    "OUTPUT": "TEMPORARY_OUTPUT",
+                },
             )
 
-        simpleLayer = simplification['OUTPUT']
+        simpleLayer = simplification["OUTPUT"]
         feat = next(simpleLayer.getFeatures())
         geom = feat.geometry()
         feat.geometry().type()
@@ -135,18 +147,20 @@ class WfsFetch:
 
         # Inicjalizacja danych WFS (jeden raz)
         dsu = QgsDataSourceUri()
-        dsu.setParam('url', wfsUrl)
-        dsu.setParam('version', '2.0.0')
-        dsu.setParam('typename', wfsTypename)
-        dsu.setParam('srsname', 'EPSG:' + CRS)
+        dsu.setParam("url", wfsUrl)
+        dsu.setParam("version", "2.0.0")
+        dsu.setParam("typename", wfsTypename)
+        dsu.setParam("srsname", "EPSG:" + CRS)
 
         layers = []
         # Wykonanie zapytania dla każdej części geometrii
         for sub_geom in geometries:
-            if dsu.hasParam('filter'):
-                dsu.removeParam('filter')
+            if dsu.hasParam("filter"):
+                dsu.removeParam("filter")
             wkt = roundCoordinatesOfWkt(sub_geom.asWkt())
-            dsu.setParam('filter', "intersects($geometry, geomFromWKT('%s'))" % wkt)
+            dsu.setParam(
+                "filter", "intersects($geometry, geomFromWKT('%s'))" % wkt
+            )
 
             # Pobieranie danych z WFS dla każdej części
             wfs_layer = QgsVectorLayer(dsu.uri(), typename, "WFS")
@@ -158,20 +172,21 @@ class WfsFetch:
             merged_layer = processing.run(
                 "native:mergevectorlayers",
                 {
-                    'LAYERS': layers,
-                    'CRS': 'EPSG:' + CRS,
-                    'OUTPUT': 'TEMPORARY_OUTPUT'
-                }
-            )['OUTPUT']
+                    "LAYERS": layers,
+                    "CRS": "EPSG:" + CRS,
+                    "OUTPUT": "TEMPORARY_OUTPUT",
+                },
+            )["OUTPUT"]
         else:
-            merged_layer = layers[0]  # Jeżeli tylko jedna warstwa, nie ma potrzeby łączenia
+            merged_layer = layers[
+                0
+            ]  # Jeżeli tylko jedna warstwa, nie ma potrzeby łączenia
 
         return merged_layer
 
 
 if __name__ == "__main__":
-
     wfsFetch = WfsFetch()
     print(wfsFetch.cachedTypenamesDict)
-    resp = wfsFetch.getTypenamesByServiceName('nmtKron')
+    resp = wfsFetch.getTypenamesByServiceName("nmtKron")
     print(resp)

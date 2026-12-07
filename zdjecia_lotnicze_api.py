@@ -12,14 +12,18 @@ def getZdjeciaLotniczeListbyPoint1992(point):
     y = point.y()
     service_api = ServiceAPI()
 
-    layers = service_api.getAllLayers(url=ZDJECIA_LOTNICZE_WMS_URL, service='WMS')
+    layers = service_api.getAllLayers(
+        url=ZDJECIA_LOTNICZE_WMS_URL, service="WMS"
+    )
 
     params = WMS_GET_FEATURE_INFO_PARAMS.copy()
-    params.update({
-        'layers': ','.join(layers),
-        'bbox': '%f,%f,%f,%f' % (x - 50, y - 50, x + 50, y + 50),
-        'query_layers': ','.join(layers)
-    })
+    params.update(
+        {
+            "layers": ",".join(layers),
+            "bbox": "%f,%f,%f,%f" % (x - 50, y - 50, x + 50, y + 50),
+            "query_layers": ",".join(layers),
+        }
+    )
 
     resp = service_api.getRequest(params=params, url=ZDJECIA_LOTNICZE_WMS_URL)
     return _convertAttributes(getWmsObjects(resp))
@@ -27,9 +31,9 @@ def getZdjeciaLotniczeListbyPoint1992(point):
 
 def _convertAttributes(elems_list):
     for elem in elems_list:
-        if 'nrZdjÄcia' in elem:
-            elem['nrZdjecia'] = elem.get('nrZdjÄcia')
-        if 'nrZdjÄ\x99cia' in elem:
-            elem['nrZdjecia'] = elem.get('nrZdjÄ\x99cia')
-        elem['url'] = elem.get('adresUrlMiniatur') or 'brak zdjęcia'
+        if "nrZdjÄcia" in elem:
+            elem["nrZdjecia"] = elem.get("nrZdjÄcia")
+        if "nrZdjÄ\x99cia" in elem:
+            elem["nrZdjecia"] = elem.get("nrZdjÄ\x99cia")
+        elem["url"] = elem.get("adresUrlMiniatur") or "brak zdjęcia"
     return elems_list

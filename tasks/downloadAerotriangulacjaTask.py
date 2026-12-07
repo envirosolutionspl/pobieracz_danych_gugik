@@ -1,7 +1,5 @@
 import os
-from qgis.core import (
-    QgsTask
-)
+from qgis.core import QgsTask
 from ..utils import FileUtils, MessageUtils, ServiceAPI
 from ..constants import HEADERS_MAPPING
 
@@ -31,12 +29,18 @@ class DownloadAerotriangulacjaTask(QgsTask):
         total = len(self.aerotriangulacjaList)
         results = []
         for aero in self.aerotriangulacjaList:
-            aero_url = aero.get('url')
+            aero_url = aero.get("url")
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {aero_url}')
-            res, self.exception = self.service_api.retreiveFile(url=aero_url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {aero_url}"
+            )
+            res, self.exception = self.service_api.retreiveFile(
+                url=aero_url, destFolder=self.folder, obj=self
+            )
             self.setProgress(self.progress() + 100 / total)
             results.append(res)
         if not any(results):
@@ -55,24 +59,37 @@ class DownloadAerotriangulacjaTask(QgsTask):
         result is the return value from self.run.
         """
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane o aerotriangulacji')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane o aerotriangulacji zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane o aerotriangulacji")
+            MessageUtils.pushSuccess(
+                self.iface,
+                "Udało się! Dane o aerotriangulacji zostały pobrane.",
+            )
         else:
             if self.exception is None:
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych o aerotriangulacji')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych o aerotriangulacji"
+                )
             elif isinstance(self.exception, BaseException):
-                MessageUtils.pushLogWarning("Nie udało się pobrać danych o aerotriangulacji. Wystąpił błąd: " + str(self.exception))
-            MessageUtils.pushWarning(self.iface, 'Dane o aerotriangulacji nie zostały pobrane.')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych o "
+                    "aerotriangulacji. Wystąpił błąd: "
+                    + str(self.exception)
+                )
+            MessageUtils.pushWarning(
+                self.iface, "Dane o aerotriangulacji nie zostały pobrane."
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych o aerotriangulacji')
+        MessageUtils.pushLogWarning(
+            "Anulowano pobieranie danych o aerotriangulacji"
+        )
         super().cancel()
 
     def _createReport(self):
         for obj in self.aerotriangulacjaList:
-            obj['rok'] = obj.get('zgloszenie').split('.')[3]
+            obj["rok"] = obj.get("zgloszenie").split(".")[3]
         FileUtils.createReport(
-            os.path.join(self.folder, 'pobieracz_aerotriangulacja'),
-            HEADERS_MAPPING['AERIAL_TRIANGULATION_HEADERS'],
-            self.aerotriangulacjaList
+            os.path.join(self.folder, "pobieracz_aerotriangulacja"),
+            HEADERS_MAPPING["AERIAL_TRIANGULATION_HEADERS"],
+            self.aerotriangulacjaList,
         )

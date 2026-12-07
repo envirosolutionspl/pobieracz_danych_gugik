@@ -1,11 +1,5 @@
 class Wizualizacja_karto:
-    def __init__(
-            self,
-            url,
-            data,
-            godlo,
-            skala
-    ):
+    def __init__(self, url, data, godlo, skala):
         self.url = url
         self.data = data
         self.godlo = godlo
@@ -15,4 +9,4 @@ class Wizualizacja_karto:
         return self.url == other.url
 
     def __hash__(self):
-        return hash(('url', self.url))
+        return hash(("url", self.url))
