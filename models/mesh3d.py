@@ -1,20 +1,20 @@
 class Mesh3d:
     def __init__(
-            self,
-            url,
-            modul,
-            aktualnosc,
-            format,
-            bladSredniWysokosci,
-            bladSredniPolozenia,
-            ukladWspolrzednychPoziomych,
-            ukladWspolrzednychPionowych,
-            modulArchiwizacji,
-            numerZgloszeniaPracy,
-            aktualnoscRok,
-            zrDanych,
-            charPrzestrzZrDanych,
-            dt_pzgik
+        self,
+        url,
+        modul,
+        aktualnosc,
+        format,
+        bladSredniWysokosci,
+        bladSredniPolozenia,
+        ukladWspolrzednychPoziomych,
+        ukladWspolrzednychPionowych,
+        modulArchiwizacji,
+        numerZgloszeniaPracy,
+        aktualnoscRok,
+        zrDanych,
+        charPrzestrzZrDanych,
+        dt_pzgik,
     ):
         self.url = url
         self.modul = modul
@@ -35,4 +35,4 @@ class Mesh3d:
         return self.url == other.url
 
     def __hash__(self):
-        return hash(('url', self.url))
+        return hash(("url", self.url))

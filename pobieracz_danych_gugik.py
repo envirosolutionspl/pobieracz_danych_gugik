@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-from qgis.PyQt.QtCore import Qt, QCoreApplication, QT_VERSION_STR
+from qgis.PyQt.QtCore import Qt, QCoreApplication
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction, QToolBar, QDialog
+from qgis.PyQt.QtWidgets import QAction, QToolBar
 from qgis.PyQt import sip
 from qgis.gui import QgsMapToolEmitPoint
 from qgis.core import (
@@ -14,19 +14,26 @@ from qgis.core import (
     QgsPointXY,
     QgsVectorLayer,
     QgsFeature,
-    QgsGeometry
+    QgsGeometry,
 )
 
 from .qgis_feed import EnviroFeedManager
 from .qgis_feed_dialog import QgisFeedDialog
-from .constants import (GROUPBOXES_VISIBILITY_MAP, PRG_URL,
-                        OPRACOWANIA_TYFLOGICZNE_MAPPING, CURRENT_YEAR,
-                        MIN_YEAR_BUILDINGS_3D, OKRES_DOSTEPNYCH_DANYCH_LOD,
-                        CRS, WFS_FILTER_KEYS, WIZUALIZACJA_KARTO_CONFIG,
-                        MSG_VOIVODESHIPS_NO_CONNECTION, MSG_VOIVODESHIPS_API_ERROR,
-                        MSG_WFS_LAYERS_NOT_READY)
+from .constants import (
+    GROUPBOXES_VISIBILITY_MAP,
+    PRG_URL,
+    OPRACOWANIA_TYFLOGICZNE_MAPPING,
+    CURRENT_YEAR,
+    MIN_YEAR_BUILDINGS_3D,
+    OKRES_DOSTEPNYCH_DANYCH_LOD,
+    CRS,
+    WFS_FILTER_KEYS,
+    WIZUALIZACJA_KARTO_CONFIG,
+    MSG_VOIVODESHIPS_NO_CONNECTION,
+    MSG_VOIVODESHIPS_API_ERROR,
+    MSG_WFS_LAYERS_NOT_READY,
+)
 
-from . import PLUGIN_VERSION as plugin_version
 from . import PLUGIN_NAME as plugin_name
 
 from .uldk import RegionFetch
@@ -53,7 +60,7 @@ from .tasks import (
     DownloadArchiwalnyBdotTask,
     DownloadZdjeciaLotniczeTask,
     DownloadMesh3dTask,
-    DownloadTrees3dTask
+    DownloadTrees3dTask,
 )
 
 # Import the code for the DockWidget
@@ -66,9 +73,9 @@ from . import (
     nmpt_api,
     las_api,
     reflectance_api,
-    aerotriangulacja_api,
+    aerotriangulacja_api as aero_api,
     mozaika_api,
-    wizualizacja_karto_api,
+    wizualizacja_karto_api as wk_api,
     kartoteki_osnow_api,
     zdjecia_lotnicze_api,
     mesh3d_api,
@@ -80,7 +87,7 @@ from .utils import (
     FilterUtils,
     MessageUtils,
     ServiceAPI,
-    ParsingUtils
+    ParsingUtils,
 )
 from .wfs.utils import filterWfsFeaturesByUsersInput
 
@@ -100,7 +107,9 @@ class PobieraczDanychGugik:
         self.iface = iface
         self.feed_manager = None
         if Qgis.QGIS_VERSION_INT >= 31000:
-            self.feed_manager = EnviroFeedManager(iface, plugin_name, QgisFeedDialog)
+            self.feed_manager = EnviroFeedManager(
+                iface, plugin_name, QgisFeedDialog
+            )
             self.feed_manager.start()
 
         # Save reference to the QGIS interface
@@ -112,11 +121,13 @@ class PobieraczDanychGugik:
 
         # Declare instance attributes
         self.actions = []
-        self.menu = u'&EnviroSolutions'
-        self.toolbar = self.iface.mainWindow().findChild(QToolBar, 'EnviroSolutions')
+        self.menu = "&EnviroSolutions"
+        self.toolbar = self.iface.mainWindow().findChild(
+            QToolBar, "EnviroSolutions"
+        )
         if not self.toolbar:
-            self.toolbar = self.iface.addToolBar(u'EnviroSolutions')
-            self.toolbar.setObjectName(u'EnviroSolutions')
+            self.toolbar = self.iface.addToolBar("EnviroSolutions")
+            self.toolbar.setObjectName("EnviroSolutions")
 
         self.pluginIsActive = False
         self.dockwidget = None
@@ -143,37 +154,40 @@ class PobieraczDanychGugik:
         self.wfsClickTool.canvasClicked.connect(self.canvasWfsClicked)
         self.aerotriangulacjaClickTool = QgsMapToolEmitPoint(self.canvas)
         self.aerotriangulacjaClickTool.canvasClicked.connect(
-            self.canvasAerotriangulacjaClicked)
+            self.canvasAerotriangulacjaClicked
+        )
         self.mesh3dClickTool = QgsMapToolEmitPoint(self.canvas)
         self.mesh3dClickTool.canvasClicked.connect(self.canvasMeshClicked)
         self.mozaikaClickTool = QgsMapToolEmitPoint(self.canvas)
         self.mozaikaClickTool.canvasClicked.connect(self.canvasMozaikaClicked)
-        self.wizualizacja_kartoClickTool = QgsMapToolEmitPoint(
-            self.canvas)
+        self.wizualizacja_kartoClickTool = QgsMapToolEmitPoint(self.canvas)
         self.wizualizacja_kartoClickTool.canvasClicked.connect(
-            self.canvasWizualizacjaKartoClicked)
-        self.kartoteki_osnowClickTool = QgsMapToolEmitPoint(
-            self.canvas)
+            self.canvasWizualizacjaKartoClicked
+        )
+        self.kartoteki_osnowClickTool = QgsMapToolEmitPoint(self.canvas)
         self.kartoteki_osnowClickTool.canvasClicked.connect(
-            self.canvasKartotekiOsnowClicked)
+            self.canvasKartotekiOsnowClicked
+        )
         self.zdjecia_lotniczeClickTool = QgsMapToolEmitPoint(self.canvas)
         self.zdjecia_lotniczeClickTool.canvasClicked.connect(
-            self.canvasZdjeciaLotniczeClicked)
+            self.canvasZdjeciaLotniczeClicked
+        )
         self.regionFetch = RegionFetch()
 
         # --------------------------------------------------------------------------
 
     def addAction(
-            self,
-            icon_path,
-            text,
-            callback,
-            enabled_flag=True,
-            add_to_menu=True,
-            add_to_toolbar=True,
-            status_tip=None,
-            whats_this=None,
-            parent=None):
+        self,
+        icon_path,
+        text,
+        callback,
+        enabled_flag=True,
+        add_to_menu=True,
+        add_to_toolbar=True,
+        status_tip=None,
+        whats_this=None,
+        parent=None,
+    ):
 
         icon = QIcon(icon_path)
         action = QAction(icon, text, parent)
@@ -190,9 +204,7 @@ class PobieraczDanychGugik:
             self.toolbar.addAction(action)
 
         if add_to_menu:
-            self.iface.addPluginToMenu(
-                self.menu,
-                action)
+            self.iface.addPluginToMenu(self.menu, action)
 
         self.actions.append(action)
 
@@ -201,16 +213,13 @@ class PobieraczDanychGugik:
     def initGui(self):
         """Create the menu entries and toolbar icons inside the QGIS GUI."""
 
-        icon_path = os.path.join(
-            self.plugin_dir,
-            'img',
-            'pobieracz_logo.svg'
-        )
+        icon_path = os.path.join(self.plugin_dir, "img", "pobieracz_logo.svg")
         self.addAction(
             icon_path,
-            text=u'Pobieracz Danych GUGiK',
+            text="Pobieracz Danych GUGiK",
             callback=self.run,
-            parent=self.iface.mainWindow())
+            parent=self.iface.mainWindow(),
+        )
 
     def onClosePlugin(self):
         """Cleanup necessary items here when plugin dockwidget is closed"""
@@ -243,9 +252,7 @@ class PobieraczDanychGugik:
             self.dockwidget.wfsFetch.network_utils.cancelAsync()
 
         for action in self.actions:
-            self.iface.removePluginMenu(
-                u'&EnviroSolutions',
-                action)
+            self.iface.removePluginMenu("&EnviroSolutions", action)
             # self.iface.removeToolBarIcon(action)
             self.toolbar.removeAction(action)
         # remove the toolbar
@@ -268,99 +275,189 @@ class PobieraczDanychGugik:
             obj.toggled.connect(self.changeGroupboxesVisibility)
             obj.toggled.emit(True)
 
-        self.dockwidget.wfs_capture_btn.clicked.connect(lambda: self.captureBtnClicked(self.wfsClickTool))
-        self.dockwidget.wfs_fromLayer_btn.clicked.connect(self.wfsFromLayerBtnClicked)
+        self.dockwidget.wfs_capture_btn.clicked.connect(
+            lambda: self.captureBtnClicked(self.wfsClickTool)
+        )
+        self.dockwidget.wfs_fromLayer_btn.clicked.connect(
+            self.wfsFromLayerBtnClicked
+        )
 
-        self.dockwidget.wfs_service_cmbbx.currentTextChanged.connect(self.toggle_ortho_filters_visibility)
+        self.dockwidget.wfs_service_cmbbx.currentTextChanged.connect(
+            self.toggle_ortho_filters_visibility
+        )
         self.toggle_ortho_filters_visibility()
 
-        self.dockwidget.orto_capture_btn.clicked.connect(lambda: self.captureBtnClicked(self.ortoClickTool))
-        self.dockwidget.orto_fromLayer_btn.clicked.connect(self.ortoFromLayerBtnClicked)
+        self.dockwidget.orto_capture_btn.clicked.connect(
+            lambda: self.captureBtnClicked(self.ortoClickTool)
+        )
+        self.dockwidget.orto_fromLayer_btn.clicked.connect(
+            self.ortoFromLayerBtnClicked
+        )
 
-        self.dockwidget.nmt_capture_btn.clicked.connect(lambda: self.captureBtnClicked(self.nmtClickTool))
-        self.dockwidget.nmt_fromLayer_btn.clicked.connect(self.nmtFromLayerBtnClicked)
+        self.dockwidget.nmt_capture_btn.clicked.connect(
+            lambda: self.captureBtnClicked(self.nmtClickTool)
+        )
+        self.dockwidget.nmt_fromLayer_btn.clicked.connect(
+            self.nmtFromLayerBtnClicked
+        )
 
-        self.dockwidget.las_capture_btn.clicked.connect(lambda: self.captureBtnClicked(self.lasClickTool))
-        self.dockwidget.las_fromLayer_btn.clicked.connect(self.lasFromLayerBtnClicked)
+        self.dockwidget.las_capture_btn.clicked.connect(
+            lambda: self.captureBtnClicked(self.lasClickTool)
+        )
+        self.dockwidget.las_fromLayer_btn.clicked.connect(
+            self.lasFromLayerBtnClicked
+        )
 
         self.dockwidget.reflectance_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.reflectanceClickTool))
-        self.dockwidget.reflectance_fromLayer_btn.clicked.connect(self.reflectanceFromLayerBtnClicked)
+            lambda: self.captureBtnClicked(self.reflectanceClickTool)
+        )
+        self.dockwidget.reflectance_fromLayer_btn.clicked.connect(
+            self.reflectanceFromLayerBtnClicked
+        )
 
-        self.dockwidget.bdot_selected_powiat_btn.clicked.connect(self.bdotSelectedPowiatBtnClicked)
-        self.dockwidget.bdot_selected_woj_btn.clicked.connect(self.bdotSelectedWojBtnClicked)
-        self.dockwidget.bdot_polska_btn.clicked.connect(self.bdotPolskaBtnClicked)
+        self.dockwidget.bdot_selected_powiat_btn.clicked.connect(
+            self.bdotSelectedPowiatBtnClicked
+        )
+        self.dockwidget.bdot_selected_woj_btn.clicked.connect(
+            self.bdotSelectedWojBtnClicked
+        )
+        self.dockwidget.bdot_polska_btn.clicked.connect(
+            self.bdotPolskaBtnClicked
+        )
 
-        self.dockwidget.bdoo_selected_woj_btn.clicked.connect(self.bdooSelectedWojBtnClicked)
-        self.dockwidget.bdoo_selected_polska_btn.clicked.connect(self.bdooSelectedPolskaBtnClicked)
+        self.dockwidget.bdoo_selected_woj_btn.clicked.connect(
+            self.bdooSelectedWojBtnClicked
+        )
+        self.dockwidget.bdoo_selected_polska_btn.clicked.connect(
+            self.bdooSelectedPolskaBtnClicked
+        )
 
-        self.dockwidget.prng_selected_btn.clicked.connect(self.prngSelectedBtnClicked)
+        self.dockwidget.prng_selected_btn.clicked.connect(
+            self.prngSelectedBtnClicked
+        )
 
         self.dockwidget.prg_gml_rdbtn.toggled.connect(self.radioButtonStatePRG)
-        self.dockwidget.radioButton_adres_powiat.toggled.connect(self.radioButtonPowiatyPRG)
-        self.dockwidget.radioButton_adres_wojew.toggled.connect(self.radioButtonWojewodztwaPRG)
-        self.dockwidget.radioButton_jend_admin_wojew.toggled.connect(self.radioButtonWojewodztwaPRG)
-        self.dockwidget.radioButton_adres_kraj.toggled.connect(self.radioButtonKrajPRG)
-        self.dockwidget.radioButton_granice_spec.toggled.connect(self.radioButtonKrajPRG)
-        self.dockwidget.radioButton_jedn_admin_kraj.toggled.connect(self.radioButtonKrajPRG)
-        self.dockwidget.radioButton_adres_gmin.toggled.connect(self.radioButtonGminaPRG)
-        self.dockwidget.prg_selected_btn.clicked.connect(self.prgSelectedBtnClicked)
+        self.dockwidget.radioButton_adres_powiat.toggled.connect(
+            self.radioButtonPowiatyPRG
+        )
+        self.dockwidget.radioButton_adres_wojew.toggled.connect(
+            self.radioButtonWojewodztwaPRG
+        )
+        self.dockwidget.radioButton_jend_admin_wojew.toggled.connect(
+            self.radioButtonWojewodztwaPRG
+        )
+        self.dockwidget.radioButton_adres_kraj.toggled.connect(
+            self.radioButtonKrajPRG
+        )
+        self.dockwidget.radioButton_granice_spec.toggled.connect(
+            self.radioButtonKrajPRG
+        )
+        self.dockwidget.radioButton_jedn_admin_kraj.toggled.connect(
+            self.radioButtonKrajPRG
+        )
+        self.dockwidget.radioButton_adres_gmin.toggled.connect(
+            self.radioButtonGminaPRG
+        )
+        self.dockwidget.prg_selected_btn.clicked.connect(
+            self.prgSelectedBtnClicked
+        )
 
-        self.dockwidget.model3d_selected_powiat_btn.clicked.connect(self.model3dSelectedPowiatBtnClicked)
-        self.dockwidget.drzewa3d_selected_powiat_btn.clicked.connect(self.invokeTask3dTrees)
+        self.dockwidget.model3d_selected_powiat_btn.clicked.connect(
+            self.model3dSelectedPowiatBtnClicked
+        )
+        self.dockwidget.drzewa3d_selected_powiat_btn.clicked.connect(
+            self.invokeTask3dTrees
+        )
 
-        self.dockwidget.wfs_egib_selected_pow_btn.clicked.connect(self.wfsEgibSelectedPowBtnClicked)
+        self.dockwidget.wfs_egib_selected_pow_btn.clicked.connect(
+            self.wfsEgibSelectedPowBtnClicked
+        )
 
-        self.dockwidget.powiat_egib_excel_rdbtn.toggled.connect(self.radioButtonPowiatyEgibExcel)
-        self.dockwidget.wojew_egib_excel_rdbtn.toggled.connect(self.radioButtonWojewodztwaEgibExcel)
-        self.dockwidget.kraj_egib_excel_rdbtn.toggled.connect(self.radioButtonKrajEgibExcel)
-        self.dockwidget.egib_excel_selected_btn.clicked.connect(self.egibExcelSelectedBtnClicked)
+        self.dockwidget.powiat_egib_excel_rdbtn.toggled.connect(
+            self.radioButtonPowiatyEgibExcel
+        )
+        self.dockwidget.wojew_egib_excel_rdbtn.toggled.connect(
+            self.radioButtonWojewodztwaEgibExcel
+        )
+        self.dockwidget.kraj_egib_excel_rdbtn.toggled.connect(
+            self.radioButtonKrajEgibExcel
+        )
+        self.dockwidget.egib_excel_selected_btn.clicked.connect(
+            self.egibExcelSelectedBtnClicked
+        )
 
-        self.dockwidget.tyflologiczne_selected_btn.clicked.connect(self.tyflologiczneSelectedBtnClicked)
+        self.dockwidget.tyflologiczne_selected_btn.clicked.connect(
+            self.tyflologiczneSelectedBtnClicked
+        )
 
-        self.dockwidget.osnowa_selected_btn.clicked.connect(self.osnowaSelectedBtnClicked)
+        self.dockwidget.osnowa_selected_btn.clicked.connect(
+            self.osnowaSelectedBtnClicked
+        )
 
         self.dockwidget.aerotriangulacja_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.aerotriangulacjaClickTool))
-        self.dockwidget.aerotriangulacja_fromLayer_btn.clicked.connect(self.aerotriangulacjaFromLayerBtnClicked)
+            lambda: self.captureBtnClicked(self.aerotriangulacjaClickTool)
+        )
+        self.dockwidget.aerotriangulacja_fromLayer_btn.clicked.connect(
+            self.aerotriangulacjaFromLayerBtnClicked
+        )
 
         self.dockwidget.mesh3d_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.mesh3dClickTool))
-        self.dockwidget.mesh3d_fromLayer_btn.clicked.connect(self.mesh3dFromLayerBtnClicked)
+            lambda: self.captureBtnClicked(self.mesh3dClickTool)
+        )
+        self.dockwidget.mesh3d_fromLayer_btn.clicked.connect(
+            self.mesh3dFromLayerBtnClicked
+        )
 
         self.dockwidget.linie_mozaikowania_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.mozaikaClickTool))
+            lambda: self.captureBtnClicked(self.mozaikaClickTool)
+        )
         self.dockwidget.linie_mozaikowania_arch_fromLayer_btn.clicked.connect(
-            self.linieMozaikowaniaArchFromLayerBtnClicked)
+            self.linieMozaikowaniaArchFromLayerBtnClicked
+        )
 
         self.dockwidget.wizualizacja_karto_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.wizualizacja_kartoClickTool))
+            lambda: self.captureBtnClicked(self.wizualizacja_kartoClickTool)
+        )
         self.dockwidget.wizualizacja_karto_fromLayer_btn.clicked.connect(
-            self.wizualizacjaKartoFromLayerBtnClicked)
+            self.wizualizacjaKartoFromLayerBtnClicked
+        )
 
         self.dockwidget.osnowa_arch_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.kartoteki_osnowClickTool))
-        self.dockwidget.osnowa_arch_fromLayer_btn.clicked.connect(self.osnowaArchFromLayerBtnClicked)
+            lambda: self.captureBtnClicked(self.kartoteki_osnowClickTool)
+        )
+        self.dockwidget.osnowa_arch_fromLayer_btn.clicked.connect(
+            self.osnowaArchFromLayerBtnClicked
+        )
 
         self.dockwidget.archiwalne_bdot_selected_powiat_btn.clicked.connect(
-            self.archiwalneBdotSelectedPowiatBtnClicked)
+            self.archiwalneBdotSelectedPowiatBtnClicked
+        )
 
         self.dockwidget.zdjecia_lotnicze_capture_btn.clicked.connect(
-            lambda: self.captureBtnClicked(self.zdjecia_lotniczeClickTool))
-        self.dockwidget.zdjecia_lotnicze_fromLayer_btn.clicked.connect(self.zdjeciaLotniczeFromLayerBtnClicked)
+            lambda: self.captureBtnClicked(self.zdjecia_lotniczeClickTool)
+        )
+        self.dockwidget.zdjecia_lotnicze_fromLayer_btn.clicked.connect(
+            self.zdjeciaLotniczeFromLayerBtnClicked
+        )
 
         # connect to provide cleanup on closing of dockwidget
         self.dockwidget.closingPlugin.connect(self.onClosePlugin)
 
         self.dockwidget.folder_fileWidget.setFilePath(
-            self.settings.value("pobieracz_danych_gugik/settings/defaultPath", ""))
+            self.settings.value(
+                "pobieracz_danych_gugik/settings/defaultPath", ""
+            )
+        )
         self.dockwidget.folder_fileWidget.fileChanged.connect(
             lambda: self.settings.setValue(
                 "pobieracz_danych_gugik/settings/defaultPath",
-                self.dockwidget.folder_fileWidget.filePath())
+                self.dockwidget.folder_fileWidget.filePath(),
+            )
         )
 
-        self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dockwidget)
+        self.iface.addDockWidget(
+            Qt.DockWidgetArea.RightDockWidgetArea, self.dockwidget
+        )
 
         self.dockwidget.label_55.setMargin(5)
         self.dockwidget.show()
@@ -382,12 +479,18 @@ class PobieraczDanychGugik:
         if not wojewodztwa_dict:
             self.dockwidget.setVoivodeshipsUnavailable()
             # dopiero po błędzie sprawdzamy, czy winny jest internet, czy API
-            self.service_api.checkInternetConnectionAsync(self._onVoivodeshipsErrorDiagnosed)
+            self.service_api.checkInternetConnectionAsync(
+                self._onVoivodeshipsErrorDiagnosed
+            )
             return
         self.dockwidget.fillVoivodeships(wojewodztwa_dict)
 
     def _onVoivodeshipsErrorDiagnosed(self, is_connected):
-        message = MSG_VOIVODESHIPS_API_ERROR if is_connected else MSG_VOIVODESHIPS_NO_CONNECTION
+        message = (
+            MSG_VOIVODESHIPS_API_ERROR
+            if is_connected
+            else MSG_VOIVODESHIPS_NO_CONNECTION
+        )
         MessageUtils.pushWarning(self.iface, message)
 
     def changeGroupboxesVisibility(self):
@@ -401,7 +504,8 @@ class PobieraczDanychGugik:
                 getattr(self.dockwidget, groupbox).setCollapsed(visible)
 
     def wfsFromLayerBtnClicked(self):
-        """Kliknięcie klawisza pobierania danych WFS przez wybór warstwą wektorową"""
+        """Kliknięcie klawisza pobierania danych
+        WFS przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -422,19 +526,23 @@ class PobieraczDanychGugik:
             # odblokowanie klawisza pobierania
             self.dockwidget.wfs_fromLayer_btn.setEnabled(True)
         else:
-            MessageUtils.pushWarning(self.iface, 'Nie wskazano warstwy wektorowej')
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def test(self):
-        print('test')
+        print("test")
 
     def downloadWfsForLayer(self, layer):
-        """Pobiera dane WFS """
+        """Pobiera dane WFS"""
         if not self.dockwidget.wfs_layer_cmbbx.currentText():
             # lista warstw WFS pobierana jest w tle i mogła jeszcze nie dotrzeć
             MessageUtils.pushWarning(self.iface, MSG_WFS_LAYERS_NOT_READY)
             return
         if isinstance(layer, QgsPointXY):
-            vp = QgsVectorLayer(f'Point?crs={self.project.crs().authid()}', "vectpoi", "memory")
+            vp = QgsVectorLayer(
+                f"Point?crs={self.project.crs().authid()}", "vectpoi", "memory"
+            )
             feature = QgsFeature()
             feature.setGeometry(QgsGeometry.fromPointXY(layer))
             dp = vp.dataProvider()
@@ -446,27 +554,41 @@ class PobieraczDanychGugik:
         skorowidzeLayer = self.dockwidget.wfsFetch.getWfsListbyLayer1992(
             layer=layer1992,
             wfsService=self.dockwidget.wfs_service_cmbbx.currentText(),
-            typename=self.dockwidget.wfs_layer_cmbbx.currentText())
+            typename=self.dockwidget.wfs_layer_cmbbx.currentText(),
+        )
         skorowidzeLayer.updatedFields.connect(self.test)
         if skorowidzeLayer.isValid():
             self.project.addMapLayer(skorowidzeLayer)
             features = list(skorowidzeLayer.getFeatures())
 
-            service_name = self.dockwidget.wfs_service_cmbbx.currentText().lower()
+            service_name = (
+                self.dockwidget.wfs_service_cmbbx.currentText().lower()
+            )
 
-            if service_name == 'ortofotomapa':
-
+            if service_name == "ortofotomapa":
                 filters = {}
                 # Pobranie parametrów z UI
                 fk = WFS_FILTER_KEYS
-                filters[fk['COLOR']] = self.dockwidget.wfs_kolor_choice.currentText()
-                filters[fk['SOURCE']] = self.dockwidget.wfs_source_choice.currentText()
-                filters[fk['CRS']] = self.dockwidget.wfs_crs_choice.currentText()
-                filters[fk['PIXEL_FROM']] = self.dockwidget.wfs_pixelFrom_choice.value()
-                filters[fk['PIXEL_TO']] = self.dockwidget.wfs_pixelTo_choice.value()
+                filters[fk["COLOR"]] = (
+                    self.dockwidget.wfs_kolor_choice.currentText()
+                )
+                filters[fk["SOURCE"]] = (
+                    self.dockwidget.wfs_source_choice.currentText()
+                )
+                filters[fk["CRS"]] = (
+                    self.dockwidget.wfs_crs_choice.currentText()
+                )
+                filters[fk["PIXEL_FROM"]] = (
+                    self.dockwidget.wfs_pixelFrom_choice.value()
+                )
+                filters[fk["PIXEL_TO"]] = (
+                    self.dockwidget.wfs_pixelTo_choice.value()
+                )
 
                 # Filtracja
-                filtered_features = filterWfsFeaturesByUsersInput(features, filters)
+                filtered_features = filterWfsFeaturesByUsersInput(
+                    features, filters
+                )
             else:
                 filtered_features = features
 
@@ -474,7 +596,7 @@ class PobieraczDanychGugik:
             urls = []
             seen_urls = set()
             for feat in filtered_features:
-                url = feat['url_do_pobrania']
+                url = feat["url_do_pobrania"]
                 if url and url not in seen_urls:
                     urls.append(url)
                     seen_urls.add(url)
@@ -483,54 +605,69 @@ class PobieraczDanychGugik:
             if len(urls) == 0:
                 title = "Komunikat"
                 message = "Brak danych spełniających Twoje filtry."
-                MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
-                LayersUtils.removeLayer(self.project, self.canvas, skorowidzeLayer.id())
+                MessageUtils.pushMessageBoxInfo(
+                    self.iface.mainWindow(), title, message
+                )
+                LayersUtils.removeLayer(
+                    self.project, self.canvas, skorowidzeLayer.id()
+                )
                 return
 
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), "Potwierdź", f"Znaleziono {len(urls)} plików. Pobrać?")
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(),
+                "Potwierdź",
+                f"Znaleziono {len(urls)} plików. Pobrać?",
+            )
 
             if reply:
                 # pobieranie
                 self.runWfsTask(urls)
-                LayersUtils.removeLayer(self.project, self.canvas, skorowidzeLayer.id())
+                LayersUtils.removeLayer(
+                    self.project, self.canvas, skorowidzeLayer.id()
+                )
             else:
-                LayersUtils.removeLayer(self.project, self.canvas, skorowidzeLayer.id())
+                LayersUtils.removeLayer(
+                    self.project, self.canvas, skorowidzeLayer.id()
+                )
 
     def toggle_ortho_filters_visibility(self):
-        """Pokazuje/ukrywa filtry ortofotomapy w zależności od wybranej usługi"""
-        group_box = (
-            getattr(self.dockwidget, 'groupWfsOrthoFilters', None)
-            or getattr(self.dockwidget, 'groupOrthoFilters', None)
-        )
+        """Pokazuje/ukrywa filtry ortofotomapy
+        w zależności od wybranej usługi"""
+        group_box = getattr(
+            self.dockwidget, "groupWfsOrthoFilters", None
+        ) or getattr(self.dockwidget, "groupOrthoFilters", None)
 
         if not group_box:
             return
 
         service_name = self.dockwidget.wfs_service_cmbbx.currentText().lower()
-        is_ortho = service_name == 'ortofotomapa'
+        is_ortho = service_name == "ortofotomapa"
 
         # enable / disable
         group_box.setEnabled(is_ortho)
 
         # checkbox w nagłówku
-        if hasattr(group_box, 'setChecked'):
+        if hasattr(group_box, "setChecked"):
             group_box.setChecked(is_ortho)
 
         # zwijanie / rozwijanie
-        if hasattr(group_box, 'setCollapsed'):
+        if hasattr(group_box, "setCollapsed"):
             group_box.setCollapsed(not is_ortho)
 
     def runWfsTask(self, urlList):
-        """Filtruje listę dostępnych plików ortofotomap i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików
+        ortofotomap i uruchamia wątek QgsTask"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
-        task = DownloadWfsTask(description='Pobieranie plików z WFS',
-                               urlList=urlList,
-                               folder=self.dockwidget.folder_fileWidget.filePath(),
-                               iface=self.iface)
+        task = DownloadWfsTask(
+            description="Pobieranie plików z WFS",
+            urlList=urlList,
+            folder=self.dockwidget.folder_fileWidget.filePath(),
+            iface=self.iface,
+        )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasWfsClicked(self, point):
         """Zdarzenie kliknięcia przez wybór ortofotomapy z mapy"""
@@ -543,7 +680,7 @@ class PobieraczDanychGugik:
 
     def downloadWfsFile(self, orto, folder):
         """Pobiera plik z wfs"""
-        MessageUtils.pushLogInfo('Rozpoczęto ' + orto.url)
+        MessageUtils.pushLogInfo("Rozpoczęto " + orto.url)
         self.service_api.retreiveFile(url=orto.url, destFolder=folder)
 
     # endregion
@@ -551,7 +688,8 @@ class PobieraczDanychGugik:
     # region ORTOFOTOMAPA
 
     def ortoFromLayerBtnClicked(self):
-        """Kliknięcie plawisza pobierania ortofotomapy przez wybór warstwą wektorową"""
+        """Kliknięcie plawisza pobierania ortofotomapy
+        przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -567,7 +705,7 @@ class PobieraczDanychGugik:
             orto_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych dla ortofotomapy..."
+                "Trwa wyszukiwanie danych dla ortofotomapy...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer)
@@ -590,41 +728,51 @@ class PobieraczDanychGugik:
                 self.dockwidget.orto_fromLayer_btn.setEnabled(True)
             self.filterOrtoListAndRunTask(ortoList)
         else:
-            MessageUtils.pushWarning(self.iface, 'Nie wskazano warstwy wektorowej')
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadOrtoForSinglePoint(self, point):
         """Pobiera ortofotomapę dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
         ortoList = ortofoto_api.getOrtoListbyPoint1992(point=point_reprojected)
         self.filterOrtoListAndRunTask(ortoList)
 
     def filterOrtoListAndRunTask(self, ortoList):
-        """Filtruje listę dostępnych plików ortofotomap i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików
+        ortofotomap i uruchamia wątek QgsTask"""
         ortoList = self.filterOrtoList(ortoList)
         if len(ortoList) == 0:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             MessageUtils.pushLogInfo(message)
             return
         else:
             title = "Potwierdź pobieranie"
-            message = "Znaleziono %d plików spełniających kryteria. Czy chcesz je wszystkie pobrać?" % len(
-                ortoList)
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                "Znaleziono %d plików spełniających kryteria. "
+                "Czy chcesz je wszystkie pobrać?"
+                % len(ortoList)
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
 
             if reply:
                 # pobieranie
-                task = DownloadOrtofotoTask(description='Pobieranie plików ortofotomapy',
-                                            ortoList=ortoList,
-                                            folder=self.dockwidget.folder_fileWidget.filePath(),
-                                            iface=self.iface)
+                task = DownloadOrtofotoTask(
+                    description="Pobieranie plików ortofotomapy",
+                    ortoList=ortoList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasOrtoClicked(self, point):
         """Zdarzenie kliknięcia przez wybór ortofotomapy z mapy"""
@@ -639,34 +787,88 @@ class PobieraczDanychGugik:
         """Filtruje listę ortofotomap"""
 
         if self.dockwidget.orto_filter_groupBox.isChecked():
-            if not (self.dockwidget.orto_kolor_cmbbx.currentText() == 'wszystkie'):
-                ortoList = [orto for orto in ortoList if
-                            orto.get('kolor') == self.dockwidget.orto_kolor_cmbbx.currentText()]
-            if not (self.dockwidget.orto_crs_cmbbx.currentText() == 'wszystkie'):
-                ortoList = [orto for orto in ortoList if
-                            orto.get('ukladWspolrzednychPoziomych') and orto.get('ukladWspolrzednychPoziomych').split(":")[
-                                0] == self.dockwidget.orto_crs_cmbbx.currentText()]
+            if not (
+                self.dockwidget.orto_kolor_cmbbx.currentText() == "wszystkie"
+            ):
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if orto.get("kolor")
+                    == self.dockwidget.orto_kolor_cmbbx.currentText()
+                ]
+            if not (
+                self.dockwidget.orto_crs_cmbbx.currentText() == "wszystkie"
+            ):
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if orto.get("ukladWspolrzednychPoziomych")
+                    and orto.get("ukladWspolrzednychPoziomych").split(":")[0]
+                    == self.dockwidget.orto_crs_cmbbx.currentText()
+                ]
             if self.dockwidget.orto_from_dateTimeEdit.date():
-                ortoList = [orto for orto in ortoList if
-                            str(orto.get('aktualnosc')) >= str(
-                                self.dockwidget.orto_from_dateTimeEdit.dateTime().toPyDateTime().date())]
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if str(orto.get("aktualnosc"))
+                    >= str(
+                        self.dockwidget.orto_from_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
             if self.dockwidget.orto_to_dateTimeEdit.date():
-                ortoList = [orto for orto in ortoList if
-                            str(orto.get('aktualnosc')) <= str(
-                                self.dockwidget.orto_to_dateTimeEdit.dateTime().toPyDateTime().date())]
-            if not (self.dockwidget.orto_source_cmbbx.currentText() == 'wszystkie'):
-                ortoList = [orto for orto in ortoList if
-                            orto.get('zrodloDanych') == self.dockwidget.orto_source_cmbbx.currentText()]
-            if not (self.dockwidget.orto_full_cmbbx.currentText() == 'wszystkie'):
-                ortoList = [orto for orto in ortoList if
-                            orto.get('calyArkuszWyeplnionyTrescia') == self.dockwidget.orto_full_cmbbx.currentText()]
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if str(orto.get("aktualnosc"))
+                    <= str(
+                        self.dockwidget.orto_to_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
+            if not (
+                self.dockwidget.orto_source_cmbbx.currentText() == "wszystkie"
+            ):
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if orto.get("zrodloDanych")
+                    == self.dockwidget.orto_source_cmbbx.currentText()
+                ]
+            if not (
+                self.dockwidget.orto_full_cmbbx.currentText() == "wszystkie"
+            ):
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if orto.get("calyArkuszWyeplnionyTrescia")
+                    == self.dockwidget.orto_full_cmbbx.currentText()
+                ]
             min_val_pixels = self.dockwidget.orto_pixelFrom_lineEdit.value()
             if min_val_pixels > 0:
-                ortoList = [orto for orto in ortoList if
-                            ParsingUtils.getSafelyFloat(orto.get('wielkoscPiksela', 0)) >= ParsingUtils.getSafelyFloat(self.dockwidget.orto_pixelFrom_lineEdit.text())]
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if ParsingUtils.getSafelyFloat(
+                        orto.get("wielkoscPiksela", 0)
+                    )
+                    >= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.orto_pixelFrom_lineEdit.text()
+                    )
+                ]
             if self.dockwidget.orto_pixelTo_lineEdit.text():
-                ortoList = [orto for orto in ortoList if
-                            ParsingUtils.getSafelyFloat(orto.get('wielkoscPiksela', 0)) <= ParsingUtils.getSafelyFloat(self.dockwidget.orto_pixelTo_lineEdit.text())]
+                ortoList = [
+                    orto
+                    for orto in ortoList
+                    if ParsingUtils.getSafelyFloat(
+                        orto.get("wielkoscPiksela", 0)
+                    )
+                    <= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.orto_pixelTo_lineEdit.text()
+                    )
+                ]
 
         # ograniczenie tylko do najnowszego
         if self.dockwidget.orto_newest_chkbx.isChecked():
@@ -676,7 +878,7 @@ class PobieraczDanychGugik:
 
     def downloadOrtoFile(self, orto, folder):
         """Pobiera plik ortofotomapy"""
-        MessageUtils.pushLogInfo('Rozpoczęto ' + orto.url)
+        MessageUtils.pushLogInfo("Rozpoczęto " + orto.url)
         self.service_api.retreiveFile(url=orto.url, destFolder=folder)
 
     # endregion
@@ -684,7 +886,8 @@ class PobieraczDanychGugik:
     # region NMT/NMPT
 
     def nmtFromLayerBtnClicked(self):
-        """Kliknięcie klawisza pobierania NMT/NMPT przez wybór warstwą wektorową"""
+        """Kliknięcie klawisza pobierania
+        NMT/NMPT przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -703,23 +906,26 @@ class PobieraczDanychGugik:
             nmt_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych NMT/NMPT..."
+                "Trwa wyszukiwanie danych NMT/NMPT...",
             )
             try:
-                points = self.pointsFromVectorLayer(layer, density=200 if isNmpt else 400)
+                points = self.pointsFromVectorLayer(
+                    layer, density=200 if isNmpt else 400
+                )
 
                 # zablokowanie klawisza pobierania
                 self.dockwidget.nmt_fromLayer_btn.setEnabled(False)
 
                 nmtList = []
                 for point in points:
-
-                    resp = nmpt_api.getNmptListbyPoint1992(
-                        point=point,
-                        isEvrf2007=isEvrf2007
-                    ) if isNmpt else nmt_api.getNmtListbyPoint1992(
-                        point=point,
-                        isEvrf2007=isEvrf2007
+                    resp = (
+                        nmpt_api.getNmptListbyPoint1992(
+                            point=point, isEvrf2007=isEvrf2007
+                        )
+                        if isNmpt
+                        else nmt_api.getNmtListbyPoint1992(
+                            point=point, isEvrf2007=isEvrf2007
+                        )
                     )
                     if resp:
                         nmtList.extend(resp if isNmpt else resp[1])
@@ -733,69 +939,104 @@ class PobieraczDanychGugik:
 
             self.filterNmtListAndRunTask(nmtList, isNmpt)
         else:
-            MessageUtils.pushWarning(self.iface, 'Nie wskazano warstwy wektorowej')
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadNmtForSinglePoint(self, point):
         """Pobiera NMT/NMPT dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
         isNmpt = self.dockwidget.nmpt_rdbtn.isChecked()
         isEvrf2007 = self.dockwidget.evrf2007_rdbtn.isChecked()
-        resp = nmpt_api.getNmptListbyPoint1992(
-            point=point_reprojected,
-            isEvrf2007=isEvrf2007
-        ) if isNmpt else nmt_api.getNmtListbyPoint1992(
-            point=point_reprojected,
-            isEvrf2007=isEvrf2007
+        resp = (
+            nmpt_api.getNmptListbyPoint1992(
+                point=point_reprojected, isEvrf2007=isEvrf2007
+            )
+            if isNmpt
+            else nmt_api.getNmtListbyPoint1992(
+                point=point_reprojected, isEvrf2007=isEvrf2007
+            )
         )
         if resp:
             nmtList = resp if isNmpt else resp[1]
             if not isinstance(nmtList, list):
-                MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), 'Komunikat', 'Nie znaleziono danych spełniających kryteria')
-                MessageUtils.pushLogWarning(f'Nie pobrano żadnych danych NMT/NMPT dla wskazanego punktu X:{point_reprojected.x()} Y:{point_reprojected.y()}.')
+                MessageUtils.pushMessageBoxInfo(
+                    self.iface.mainWindow(),
+                    "Komunikat",
+                    "Nie znaleziono danych spełniających kryteria",
+                )
+                MessageUtils.pushLogWarning(
+                    "Nie pobrano żadnych danych NMT/NMPT "
+                    "dla wskazanego punktu "
+                    f"X:{point_reprojected.x()} Y:{point_reprojected.y()}."
+                )
                 return
             self.filterNmtListAndRunTask(nmtList, isNmpt)
         else:
-            MessageUtils.pushCritical(self.iface, 'Nie udało się uzyskać odpowiedzi z serwera.')
-            MessageUtils.pushLogCritical(f'Pobieranie danych z serwera nie powiodło się dla punktu X:{point_reprojected.x()} Y:{point_reprojected.y()}.')
+            MessageUtils.pushCritical(
+                self.iface, "Nie udało się uzyskać odpowiedzi z serwera."
+            )
+            MessageUtils.pushLogCritical(
+                "Pobieranie danych z serwera nie powiodło się dla punktu "
+                f"X:{point_reprojected.x()} Y:{point_reprojected.y()}."
+            )
 
     def filterNmtListAndRunTask(self, nmtList, isNmpt):
-        """Filtruje listę dostępnych plików NMT/NMPT i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików
+        NMT/NMPT i uruchamia wątek QgsTask"""
         nmtList = self.filterNmtList(nmtList)
         if not nmtList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             MessageUtils.pushLogInfo(message)
             return
         else:
             title = "Potwierdź pobieranie"
-            message = "Znaleziono %d plików spełniających kryteria. Czy chcesz je wszystkie pobrać?" % len(
-                nmtList)
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                "Znaleziono %d plików spełniających kryteria. "
+                "Czy chcesz je wszystkie pobrać?"
+                % len(nmtList)
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
 
-            if reply and isNmpt is False and self.dockwidget.nmt_rdbtn.isChecked():
+            if (
+                reply
+                and isNmpt is False
+                and self.dockwidget.nmt_rdbtn.isChecked()
+            ):
                 # pobieranie NMT
-                task = DownloadNmtTask(description='Pobieranie plików NMT',
-                                       nmtList=nmtList,
-                                       folder=self.dockwidget.folder_fileWidget.filePath(),
-                                       isNmpt=False,
-                                       iface=self.iface)
+                task = DownloadNmtTask(
+                    description="Pobieranie plików NMT",
+                    nmtList=nmtList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    isNmpt=False,
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
-            elif reply and isNmpt is True and self.dockwidget.nmpt_rdbtn.isChecked():
+            elif (
+                reply
+                and isNmpt is True
+                and self.dockwidget.nmpt_rdbtn.isChecked()
+            ):
                 # pobieranie NMTP
-                task = DownloadNmptTask(description='Pobieranie plików NMPT',
-                                        nmptList=nmtList,
-                                        folder=self.dockwidget.folder_fileWidget.filePath(),
-                                        isNmpt=True,
-                                        iface=self.iface)
+                task = DownloadNmptTask(
+                    description="Pobieranie plików NMPT",
+                    nmptList=nmtList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    isNmpt=True,
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasNmtClicked(self, point):
         """Zdarzenie kliknięcia przez wybór NMT/NMPT z mapy"""
@@ -810,42 +1051,104 @@ class PobieraczDanychGugik:
         """Filtruje listę NMT/NMPT"""
         # wybór formatu
         if self.dockwidget.arcinfo_rdbtn.isChecked():
-            nmtList = [nmt for nmt in nmtList if nmt.get('format') == "ARC/INFO ASCII GRID"]
+            nmtList = [
+                nmt
+                for nmt in nmtList
+                if nmt.get("format") == "ARC/INFO ASCII GRID"
+            ]
         elif self.dockwidget.xyz_rdbtn.isChecked():
-            nmtList = [nmt for nmt in nmtList if nmt.get('format') == "ASCII XYZ GRID"]
+            nmtList = [
+                nmt for nmt in nmtList if nmt.get("format") == "ASCII XYZ GRID"
+            ]
 
         if self.dockwidget.nmt_filter_groupBox.isChecked():
-            if self.dockwidget.nmt_crs_cmbbx.currentText() != 'wszystkie':
-                nmtList = [nmt for nmt in nmtList if
-                           nmt.get('ukladWspolrzednychPoziomych').split(":")[0] == self.dockwidget.nmt_crs_cmbbx.currentText()]
+            if self.dockwidget.nmt_crs_cmbbx.currentText() != "wszystkie":
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if nmt.get("ukladWspolrzednychPoziomych").split(":")[0]
+                    == self.dockwidget.nmt_crs_cmbbx.currentText()
+                ]
 
             if self.dockwidget.nmt_from_dateTimeEdit.date():
-                nmtList = [nmt for nmt in nmtList if str(nmt.get('aktualnosc')) >= str(
-                    self.dockwidget.nmt_from_dateTimeEdit.dateTime().toPyDateTime().date())]
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if str(nmt.get("aktualnosc"))
+                    >= str(
+                        self.dockwidget.nmt_from_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
 
             if self.dockwidget.nmt_to_dateTimeEdit.date():
-                nmtList = [nmt for nmt in nmtList if str(nmt.get('aktualnosc')) <= str(
-                    self.dockwidget.nmt_to_dateTimeEdit.dateTime().toPyDateTime().date())]
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if str(nmt.get("aktualnosc"))
+                    <= str(
+                        self.dockwidget.nmt_to_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
 
-            if self.dockwidget.nmt_full_cmbbx.currentText() != 'wszystkie':
-                nmtList = [nmt for nmt in nmtList if
-                           nmt.get('calyArkuszWyeplnionyTrescia') == self.dockwidget.nmt_full_cmbbx.currentText()]
+            if self.dockwidget.nmt_full_cmbbx.currentText() != "wszystkie":
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if nmt.get("calyArkuszWyeplnionyTrescia")
+                    == self.dockwidget.nmt_full_cmbbx.currentText()
+                ]
 
             if self.dockwidget.nmt_pixelFrom_lineEdit.text():
-                nmtList = [nmt for nmt in nmtList if ParsingUtils.getSafelyFloat(nmt.get('charakterystykaPrzestrzenna', 0)) >= ParsingUtils.getSafelyFloat(
-                    self.dockwidget.nmt_pixelFrom_lineEdit.text())]
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if ParsingUtils.getSafelyFloat(
+                        nmt.get("charakterystykaPrzestrzenna", 0)
+                    )
+                    >= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.nmt_pixelFrom_lineEdit.text()
+                    )
+                ]
 
             if self.dockwidget.nmt_pixelTo_lineEdit.text():
-                nmtList = [nmt for nmt in nmtList if ParsingUtils.getSafelyFloat(nmt.get('charakterystykaPrzestrzenna', 0)) <= ParsingUtils.getSafelyFloat(
-                    self.dockwidget.nmt_pixelTo_lineEdit.text())]
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if ParsingUtils.getSafelyFloat(
+                        nmt.get("charakterystykaPrzestrzenna", 0)
+                    )
+                    <= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.nmt_pixelTo_lineEdit.text()
+                    )
+                ]
 
             if self.dockwidget.nmt_mhFrom_lineEdit.text():
-                nmtList = [nmt for nmt in nmtList if
-                           ParsingUtils.getSafelyFloat(nmt.get('bladSredniWysokosci', 0)) >= ParsingUtils.getSafelyFloat(self.dockwidget.nmt_mhFrom_lineEdit.text())]
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if ParsingUtils.getSafelyFloat(
+                        nmt.get("bladSredniWysokosci", 0)
+                    )
+                    >= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.nmt_mhFrom_lineEdit.text()
+                    )
+                ]
 
             if self.dockwidget.nmt_mhTo_lineEdit.text():
-                nmtList = [nmt for nmt in nmtList if
-                           ParsingUtils.getSafelyFloat(nmt.get('bladSredniWysokosci', 0)) <= ParsingUtils.getSafelyFloat(self.dockwidget.nmt_mhTo_lineEdit.text())]
+                nmtList = [
+                    nmt
+                    for nmt in nmtList
+                    if ParsingUtils.getSafelyFloat(
+                        nmt.get("bladSredniWysokosci", 0)
+                    )
+                    <= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.nmt_mhTo_lineEdit.text()
+                    )
+                ]
 
         # ograniczenie tylko do najnowszego
         if self.dockwidget.nmt_newest_chkbx.isChecked():
@@ -854,7 +1157,7 @@ class PobieraczDanychGugik:
 
     def downloadNmtFile(self, nmt, folder):
         """Pobiera plik NMT/NMPT"""
-        MessageUtils.pushLogInfo('Rozpoczęto ' + nmt.url)
+        MessageUtils.pushLogInfo("Rozpoczęto " + nmt.url)
         self.service_api.retreiveFile(url=nmt.url, destFolder=folder)
 
     # endregion
@@ -875,7 +1178,7 @@ class PobieraczDanychGugik:
             las_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych LAS/LAZ..."
+                "Trwa wyszukiwanie danych LAS/LAZ...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=250)
@@ -885,7 +1188,9 @@ class PobieraczDanychGugik:
 
                 las_list = []
                 for point in points:
-                    sub_list = las_api.getLasListbyPoint1992(point, self.dockwidget.las_evrf2007_rdbtn.isChecked())
+                    sub_list = las_api.getLasListbyPoint1992(
+                        point, self.dockwidget.las_evrf2007_rdbtn.isChecked()
+                    )
                     las_list.extend(sub_list)
                     QCoreApplication.processEvents()
 
@@ -898,7 +1203,9 @@ class PobieraczDanychGugik:
             self.filterLasListAndRunTask(las_list)
 
         else:
-            MessageUtils.pushWarning(self.iface, 'Nie wskazano warstwy wektorowej')
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadLasForSinglePoint(self, point):
         """Pobiera LAS dla pojedynczego punktu"""
@@ -906,14 +1213,11 @@ class PobieraczDanychGugik:
         if not connection:
             return
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
         isEvrf2007 = self.dockwidget.las_evrf2007_rdbtn.isChecked()
         lasList = las_api.getLasListbyPoint1992(
-            point=point_reprojected,
-            isEvrf2007=isEvrf2007
+            point=point_reprojected, isEvrf2007=isEvrf2007
         )
         self.filterLasListAndRunTask(lasList)
 
@@ -923,23 +1227,32 @@ class PobieraczDanychGugik:
         if not lasList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             MessageUtils.pushLogInfo(message)
             return
         else:
             title = "Potwierdź pobieranie"
-            message = "Znaleziono %d plików spełniających kryteria. Czy chcesz je wszystkie pobrać?" % len(
-                lasList)
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                "Znaleziono %d plików spełniających kryteria. "
+                "Czy chcesz je wszystkie pobrać?"
+                % len(lasList)
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
 
             if reply:
                 # pobieranie LAS
-                task = DownloadLasTask(description='Pobieranie plików LAZ',
-                                       lasList=lasList,
-                                       folder=self.dockwidget.folder_fileWidget.filePath(),
-                                       iface=self.iface)
+                task = DownloadLasTask(
+                    description="Pobieranie plików LAZ",
+                    lasList=lasList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasLasClicked(self, point):
         """Zdarzenie kliknięcia przez wybór LAS z mapy"""
@@ -953,34 +1266,90 @@ class PobieraczDanychGugik:
     def filterLasList(self, lasList):
         """Filtruje listę LAS"""
         if self.dockwidget.las_filter_groupBox.isChecked():
-            if not (self.dockwidget.las_crs_cmbbx.currentText() == 'wszystkie'):
-                lasList = [las for las in lasList if
-                           las.get('ukladWspolrzednychPoziomych').split(":")[0] == self.dockwidget.las_crs_cmbbx.currentText()]
+            if not (
+                self.dockwidget.las_crs_cmbbx.currentText() == "wszystkie"
+            ):
+                lasList = [
+                    las
+                    for las in lasList
+                    if las.get("ukladWspolrzednychPoziomych").split(":")[0]
+                    == self.dockwidget.las_crs_cmbbx.currentText()
+                ]
             if self.dockwidget.las_from_dateTimeEdit.date():
-                lasList = [las for las in lasList if
-                           str(las.get('aktualnosc')) >= str(
-                               self.dockwidget.las_from_dateTimeEdit.dateTime().toPyDateTime().date())]
+                lasList = [
+                    las
+                    for las in lasList
+                    if str(las.get("aktualnosc"))
+                    >= str(
+                        self.dockwidget.las_from_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
             if self.dockwidget.las_to_dateTimeEdit.date():
-                lasList = [las for las in lasList if
-                           str(las.get('aktualnosc')) <= str(
-                               self.dockwidget.las_to_dateTimeEdit.dateTime().toPyDateTime().date())]
-            if not (self.dockwidget.las_full_cmbbx.currentText() == 'wszystkie'):
-                lasList = [las for las in lasList if
-                           las.get('calyArkuszWyeplnionyTrescia') == self.dockwidget.las_full_cmbbx.currentText()]
+                lasList = [
+                    las
+                    for las in lasList
+                    if str(las.get("aktualnosc"))
+                    <= str(
+                        self.dockwidget.las_to_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
+            if not (
+                self.dockwidget.las_full_cmbbx.currentText() == "wszystkie"
+            ):
+                lasList = [
+                    las
+                    for las in lasList
+                    if las.get("calyArkuszWyeplnionyTrescia")
+                    == self.dockwidget.las_full_cmbbx.currentText()
+                ]
             if self.dockwidget.las_pixelFrom_lineEdit.text():
-                lasList = [las for las in lasList if
-                           ParsingUtils.getSafelyFloat(las.get('charakterystykaPrzestrzenna', 0)) >= ParsingUtils.getSafelyFloat(
-                               self.dockwidget.las_pixelFrom_lineEdit.text())]
+                lasList = [
+                    las
+                    for las in lasList
+                    if ParsingUtils.getSafelyFloat(
+                        las.get("charakterystykaPrzestrzenna", 0)
+                    )
+                    >= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.las_pixelFrom_lineEdit.text()
+                    )
+                ]
             if self.dockwidget.las_pixelTo_lineEdit.text():
-                lasList = [las for las in lasList if
-                           ParsingUtils.getSafelyFloat(las.get('charakterystykaPrzestrzenna', 0)) <= ParsingUtils.getSafelyFloat(
-                               self.dockwidget.las_pixelTo_lineEdit.text())]
+                lasList = [
+                    las
+                    for las in lasList
+                    if ParsingUtils.getSafelyFloat(
+                        las.get("charakterystykaPrzestrzenna", 0)
+                    )
+                    <= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.las_pixelTo_lineEdit.text()
+                    )
+                ]
             if self.dockwidget.las_mhFrom_lineEdit.text():
-                lasList = [las for las in lasList if
-                           ParsingUtils.getSafelyFloat(las.get('bladSredniWysokosci', 0)) >= ParsingUtils.getSafelyFloat(self.dockwidget.las_mhFrom_lineEdit.text())]
+                lasList = [
+                    las
+                    for las in lasList
+                    if ParsingUtils.getSafelyFloat(
+                        las.get("bladSredniWysokosci", 0)
+                    )
+                    >= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.las_mhFrom_lineEdit.text()
+                    )
+                ]
             if self.dockwidget.las_mhTo_lineEdit.text():
-                lasList = [las for las in lasList if
-                           ParsingUtils.getSafelyFloat(las.get('bladSredniWysokosci', 0)) <= ParsingUtils.getSafelyFloat(self.dockwidget.las_mhTo_lineEdit.text())]
+                lasList = [
+                    las
+                    for las in lasList
+                    if ParsingUtils.getSafelyFloat(
+                        las.get("bladSredniWysokosci", 0)
+                    )
+                    <= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.las_mhTo_lineEdit.text()
+                    )
+                ]
 
         # ograniczenie tylko do najnowszego
         if self.dockwidget.laz_newest_chkbx.isChecked():
@@ -990,7 +1359,7 @@ class PobieraczDanychGugik:
 
     def downloadLaFile(self, las, folder):
         """Pobiera plik LAS"""
-        MessageUtils.pushLogInfo('Rozpoczęto ' + las.url)
+        MessageUtils.pushLogInfo("Rozpoczęto " + las.url)
         self.service_api.retreiveFile(url=las.url, destFolder=folder)
 
     # endregion
@@ -998,7 +1367,8 @@ class PobieraczDanychGugik:
     # region Reflectance
 
     def reflectanceFromLayerBtnClicked(self):
-        """Kliknięcie klawisza pobierania Intensywności przez wybór warstwą wektorową"""
+        """Kliknięcie klawisza pobierania
+        Intensywności przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -1011,11 +1381,10 @@ class PobieraczDanychGugik:
         layer = self.dockwidget.reflectance_mapLayerComboBox.currentLayer()
 
         if layer:
-
             reflectance_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych intensywności..."
+                "Trwa wyszukiwanie danych intensywności...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=1000)
@@ -1025,7 +1394,9 @@ class PobieraczDanychGugik:
 
                 reflectanceList = []
                 for point in points:
-                    subList = reflectance_api.getReflectanceListbyPoint1992(point=point)
+                    subList = reflectance_api.getReflectanceListbyPoint1992(
+                        point=point
+                    )
                     if subList:
                         reflectanceList.extend(subList)
                     else:
@@ -1044,19 +1415,21 @@ class PobieraczDanychGugik:
             self.filterReflectanceListAndRunTask(reflectanceList)
 
         else:
-            MessageUtils.pushWarning(self.iface, 'Nie wskazano warstwy wektorowej')
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadReflectanceForSinglePoint(self, point):
         """Pobiera Intensywność dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
         # zablokowanie klawisza pobierania
         # self.dockwidget.reflectance_capture_btn.setEnabled(False)
 
-        reflectanceList = reflectance_api.getReflectanceListbyPoint1992(point=point_reprojected)
+        reflectanceList = reflectance_api.getReflectanceListbyPoint1992(
+            point=point_reprojected
+        )
         # print("reflectanceList: ", list(reflectanceList))
         self.filterReflectanceListAndRunTask(reflectanceList)
 
@@ -1064,28 +1437,38 @@ class PobieraczDanychGugik:
         # self.dockwidget.reflectance_capture_btn.setEnabled(True)
 
     def filterReflectanceListAndRunTask(self, reflectanceList):
-        """Filtruje listę dostępnych plików Intensywności i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików
+        Intensywności i uruchamia wątek QgsTask"""
         reflectanceList = self.filterReflectanceList(reflectanceList)
         if not reflectanceList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             MessageUtils.pushLogInfo(message)
             return
         else:
             title = "Potwierdź pobieranie"
-            message = "Znaleziono %d plików spełniających kryteria. Czy chcesz je wszystkie pobrać?" % len(
-                reflectanceList)
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                "Znaleziono %d plików spełniających kryteria. "
+                "Czy chcesz je wszystkie pobrać?"
+                % len(reflectanceList)
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
 
             if reply:
                 # pobieranie reflectance
-                task = DownloadReflectanceTask(description='Pobieranie plików Obrazów Intensywności',
-                                               reflectanceList=reflectanceList,
-                                               folder=self.dockwidget.folder_fileWidget.filePath(),
-                                               iface=self.iface)
+                task = DownloadReflectanceTask(
+                    description="Pobieranie plików Obrazów Intensywności",
+                    reflectanceList=reflectanceList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasReflectanceClicked(self, point):
         """Zdarzenie kliknięcia przez wybór Intensywności z mapy"""
@@ -1100,35 +1483,78 @@ class PobieraczDanychGugik:
         """Filtruje listę Intensywności"""
 
         if self.dockwidget.reflectance_filter_groupBox.isChecked():
-            if not (self.dockwidget.reflectance_crs_cmbbx.currentText() == 'wszystkie'):
-                reflectanceList = [reflectance for reflectance in reflectanceList if
-                                   reflectance.get('ukladWspolrzednychPoziomych').split(":")[
-                                       0] == self.dockwidget.reflectance_crs_cmbbx.currentText()]
+            if not (
+                self.dockwidget.reflectance_crs_cmbbx.currentText()
+                == "wszystkie"
+            ):
+                reflectanceList = [
+                    reflectance
+                    for reflectance in reflectanceList
+                    if reflectance.get("ukladWspolrzednychPoziomych").split(
+                        ":"
+                    )[0]
+                    == self.dockwidget.reflectance_crs_cmbbx.currentText()
+                ]
             if self.dockwidget.reflectance_from_dateTimeEdit.date():
-                reflectanceList = [reflectance for reflectance in reflectanceList if
-                                   str(reflectance.get('aktualnosc')) >= str(
-                                       self.dockwidget.reflectance_from_dateTimeEdit.dateTime().toPyDateTime().date())]
+                reflectanceList = [
+                    reflectance
+                    for reflectance in reflectanceList
+                    if str(reflectance.get("aktualnosc"))
+                    >= str(
+                        self.dockwidget.reflectance_from_dateTimeEdit
+                        .dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
             if self.dockwidget.reflectance_to_dateTimeEdit.date():
-                reflectanceList = [reflectance for reflectance in reflectanceList if
-                                   str(reflectance.get('aktualnosc')) <= str(
-                                       self.dockwidget.reflectance_to_dateTimeEdit.dateTime().toPyDateTime().date())]
+                reflectanceList = [
+                    reflectance
+                    for reflectance in reflectanceList
+                    if str(reflectance.get("aktualnosc"))
+                    <= str(
+                        self.dockwidget.reflectance_to_dateTimeEdit.dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
             if self.dockwidget.reflectance_pixelFrom_lineEdit.text():
-                reflectanceList = [reflectance for reflectance in reflectanceList if
-                                   ParsingUtils.getSafelyFloat(reflectance.get('wielkoscPiksela', 0)) >= ParsingUtils.getSafelyFloat(
-                                       self.dockwidget.reflectance_pixelFrom_lineEdit.text())]
+                reflectanceList = [
+                    reflectance
+                    for reflectance in reflectanceList
+                    if ParsingUtils.getSafelyFloat(
+                        reflectance.get("wielkoscPiksela", 0)
+                    )
+                    >= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.reflectance_pixelFrom_lineEdit.text()
+                    )
+                ]
             if self.dockwidget.reflectance_pixelTo_lineEdit.text():
-                reflectanceList = [reflectance for reflectance in reflectanceList if
-                                   ParsingUtils.getSafelyFloat(reflectance.get('wielkoscPiksela', 0)) <= ParsingUtils.getSafelyFloat(
-                                       self.dockwidget.reflectance_pixelTo_lineEdit.text())]
-            if not (self.dockwidget.reflectance_source_cmbbx.currentText() == 'wszystkie'):
-                reflectanceList = [reflectance for reflectance in reflectanceList if
-                                   reflectance.get(
-                                       'zrodloDanych') == self.dockwidget.reflectance_source_cmbbx.currentText()]
+                reflectanceList = [
+                    reflectance
+                    for reflectance in reflectanceList
+                    if ParsingUtils.getSafelyFloat(
+                        reflectance.get("wielkoscPiksela", 0)
+                    )
+                    <= ParsingUtils.getSafelyFloat(
+                        self.dockwidget.reflectance_pixelTo_lineEdit.text()
+                    )
+                ]
+            if not (
+                self.dockwidget.reflectance_source_cmbbx.currentText()
+                == "wszystkie"
+            ):
+                reflectanceList = [
+                    reflectance
+                    for reflectance in reflectanceList
+                    if reflectance.get("zrodloDanych")
+                    == self.dockwidget.reflectance_source_cmbbx.currentText()
+                ]
         return reflectanceList
 
     def downloadReflectanceFile(self, reflectance, folder):
         """Pobiera plik LAS"""
-        MessageUtils.pushLogInfo('Rozpoczęto ' + reflectance.url)
+        MessageUtils.pushLogInfo("Rozpoczęto " + reflectance.url)
         self.service_api.retreiveFile(url=reflectance.url, destFolder=folder)
 
     # endregion
@@ -1163,17 +1589,23 @@ class PobieraczDanychGugik:
             return
         teryt = self.dockwidget.powiat_cmbbx.currentData()
 
-        MessageUtils.pushMessage(self.iface, f'Pobieranie powiatowej paczki BDOT10k dla {powiatName}({teryt})')
+        MessageUtils.pushMessage(
+            self.iface,
+            f"Pobieranie powiatowej paczki BDOT10k dla {powiatName}({teryt})",
+        )
         task = DownloadBdotTask(
-            description=f'Pobieranie powiatowej paczki BDOT10k dla {powiatName}({teryt})',
+            description=(
+                "Pobieranie powiatowej paczki BDOT10k "
+                f"dla {powiatName}({teryt})"
+                ),
             folder=self.dockwidget.folder_fileWidget.filePath(),
             level=2,
             format_danych=format_danych,
             teryt=teryt,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def bdotSelectedWojBtnClicked(self):
         """Pobiera paczkę danych BDOT10k dla województwa"""
@@ -1203,17 +1635,24 @@ class PobieraczDanychGugik:
             self.noAreaSpecifiedWarning()
             return
         teryt = self.dockwidget.wojewodztwo_cmbbx.currentData()
-        MessageUtils.pushMessage(self.iface, f'Pobieranie wojewódzkiej paczki BDOT10k dla {wojewodztwoName}({teryt})')
+        MessageUtils.pushMessage(
+            self.iface,
+            "Pobieranie wojewódzkiej paczki BDOT10k dla "
+            f"{wojewodztwoName}({teryt})",
+        )
         task = DownloadBdotTask(
-            description=f'Pobieranie wojewódzkiej paczki BDOT10k dla {wojewodztwoName}({teryt})',
+            description=(
+                "Pobieranie wojewódzkiej paczki BDOT10k "
+                f"dla {wojewodztwoName}({teryt})"
+            ),
             folder=self.dockwidget.folder_fileWidget.filePath(),
             level=1,
             format_danych=format_danych,
             teryt=teryt,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def bdotPolskaBtnClicked(self):
         """Pobiera paczkę danych BDOT10k dla całej Polski"""
@@ -1235,18 +1674,20 @@ class PobieraczDanychGugik:
         elif self.dockwidget.bdot_gpkg_rdbtn.isChecked():
             format_danych = "GPKG"
         elif self.dockwidget.bdot_parquet_rdbtn.isChecked():
-            format_danych = 'BDOT10k_GeoParquet'
-        MessageUtils.pushMessage(self.iface, 'Pobieranie paczki BDOT10k dla całego kraju')
+            format_danych = "BDOT10k_GeoParquet"
+        MessageUtils.pushMessage(
+            self.iface, "Pobieranie paczki BDOT10k dla całego kraju"
+        )
         task = DownloadBdotTask(
-            description='Pobieranie paczki BDOT10k dla całego kraju',
+            description="Pobieranie paczki BDOT10k dla całego kraju",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             level=0,
             format_danych=format_danych,
             teryt=None,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     # region BDOO
     def bdooSelectedWojBtnClicked(self):
@@ -1265,17 +1706,24 @@ class PobieraczDanychGugik:
             return
         teryt = self.dockwidget.bdoo_wojewodztwo_cmbbx.currentData()
 
-        MessageUtils.pushMessage(self.iface, f'Pobieranie wojewódzkiej paczki BDOO dla {wojewodztwoName}({teryt})')
+        MessageUtils.pushMessage(
+            self.iface,
+            "Pobieranie wojewódzkiej paczki BDOO dla "
+            f"{wojewodztwoName}({teryt})",
+        )
         task = DownloadBdooTask(
-            description=f'Pobieranie wojewódzkiej paczki BDOO dla {wojewodztwoName}({teryt})',
-            folder=self.dockwidget.folder_fileWidget.filePath(),
+            description=(
+                "Pobieranie wojewódzkiej paczki "
+                f"BDOO dla {wojewodztwoName}({teryt})"
+            ),
+            folder=self.dockwidget.folder_filefWidget.filePath(),
             level=1,
             rok=rok,
             teryt=teryt,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def bdooSelectedPolskaBtnClicked(self):
         """Pobiera paczkę danych BDOO dla całej Polski"""
@@ -1287,17 +1735,19 @@ class PobieraczDanychGugik:
             return False
 
         rok = self.dockwidget.bdoo_dateEdit_comboBox.currentText()
-        MessageUtils.pushMessage(self.iface, 'Pobieranie paczki BDOO dla całego kraju')
+        MessageUtils.pushMessage(
+            self.iface, "Pobieranie paczki BDOO dla całego kraju"
+        )
         task = DownloadBdooTask(
-            description='Pobieranie paczki BDOO dla całego kraju',
+            description="Pobieranie paczki BDOO dla całego kraju",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             level=0,
             rok=rok,
             teryt=None,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     # endregion PRNG
     def prngSelectedBtnClicked(self):
@@ -1314,15 +1764,24 @@ class PobieraczDanychGugik:
 
         if self.dockwidget.prng_miejsco_rdbtn.isChecked():
             rodzaj = "MIEJSCOWOSCI"
-            description = 'Pobieranie danych z Państwowego Rejestru Nazw Geograficznych - nazwy miejscowości RP'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru "
+                "Nazw Geograficznych - nazwy miejscowości RP"
+            )
         elif self.dockwidget.prng_fizjog_rdbtn.isChecked():
             rodzaj = "OBIEKTY_FIZJOGRAFICZNE"
-            description = 'Pobieranie danych z Państwowego Rejestru Nazw Geograficznych - nazwy obiektów ' \
-                          'fizjografocznych RP '
+            description = (
+                "Pobieranie danych z Państwowego Rejestru "
+                "Nazw Geograficznych - nazwy obiektów "
+                "fizjografocznych RP "
+            )
         elif self.dockwidget.prng_swiat_rdbtn.isChecked():
             rodzaj = "SWIAT"
-            description = 'Pobieranie danych z Państwowego Rejestru Nazw Geograficznych - polskie nazwy geograficzne ' \
-                          'świata '
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Nazw "
+                "Geograficznych - polskie nazwy geograficzne "
+                "świata "
+            )
 
         if self.dockwidget.prng_gml_rdbtn.isChecked():
             format_danych = "GML"
@@ -1331,17 +1790,19 @@ class PobieraczDanychGugik:
         elif self.dockwidget.prng_xlsx_rdbtn.isChecked():
             format_danych = "XLSX"
 
-        MessageUtils.pushMessage(self.iface, f'{description} w formacie {format_danych}')
+        MessageUtils.pushMessage(
+            self.iface, f"{description} w formacie {format_danych}"
+        )
         task = DownloadPrngTask(
-            description=f'{description} w formacie {format_danych}',
+            description=f"{description} w formacie {format_danych}",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             rodzaj=rodzaj,
             format_danych=format_danych,
-            iface=self.iface
+            iface=self.iface,
         )
 
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     # endregion
 
@@ -1383,14 +1844,21 @@ class PobieraczDanychGugik:
 
     def radioButtonWojewodztwaPRG(self):
         """Ustala dostępność rodzaju danych PRG dla danych wojewódzkich"""
-        if self.dockwidget.radioButton_adres_wojew.isChecked() or self.dockwidget.radioButton_jend_admin_wojew.isChecked():
+        if (
+            self.dockwidget.radioButton_adres_wojew.isChecked()
+            or self.dockwidget.radioButton_jend_admin_wojew.isChecked()
+        ):
             self.dockwidget.prg_gmina_cmbbx.setEnabled(False)
             self.dockwidget.prg_powiat_cmbbx.setEnabled(False)
             self.dockwidget.prg_wojewodztwo_cmbbx.setEnabled(True)
 
     def radioButtonKrajPRG(self):
         """Ustala dostępność rodzaju danych PRG dla danych krajowych"""
-        if self.dockwidget.radioButton_adres_kraj.isChecked() or self.dockwidget.radioButton_granice_spec.isChecked() or self.dockwidget.radioButton_jedn_admin_kraj.isChecked():
+        if (
+            self.dockwidget.radioButton_adres_kraj.isChecked()
+            or self.dockwidget.radioButton_granice_spec.isChecked()
+            or self.dockwidget.radioButton_jedn_admin_kraj.isChecked()
+        ):
             self.dockwidget.prg_gmina_cmbbx.setEnabled(False)
             self.dockwidget.prg_powiat_cmbbx.setEnabled(False)
             self.dockwidget.prg_wojewodztwo_cmbbx.setEnabled(False)
@@ -1403,57 +1871,87 @@ class PobieraczDanychGugik:
         path = self.dockwidget.folder_fileWidget.filePath()
         if not self.checkSavePath(path):
             return
-        prg_format_danych = ''
+        prg_format_danych = ""
 
         if self.dockwidget.prg_shp_rdbtn.isChecked():
-            prg_format_danych = 'shp'
+            prg_format_danych = "shp"
         elif self.dockwidget.prg_gml_rdbtn.isChecked():
-            prg_format_danych = 'gml'
+            prg_format_danych = "gml"
 
         if self.dockwidget.radioButton_adres_gmin.isChecked():
             gmina_name = self.dockwidget.prg_gmina_cmbbx.currentText()
             teryt = self.dockwidget.prg_gmina_cmbbx.currentData()
             self.url = f"{PRG_URL}teryt={teryt}&adresy"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - adresy z gminy {gmina_name} ({teryt})'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                f"adresy z gminy {gmina_name} ({teryt})"
+            )
         elif self.dockwidget.radioButton_adres_powiat.isChecked():
             powiat_name = self.dockwidget.prg_powiat_cmbbx.currentText()
             teryt = self.dockwidget.prg_powiat_cmbbx.currentData()
             self.url = f"{PRG_URL}teryt={teryt}&adresy_pow"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - adresy z powiatu {powiat_name} ({teryt})'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                f"adresy z powiatu {powiat_name} ({teryt})"
+            )
         elif self.dockwidget.radioButton_adres_wojew.isChecked():
-            wojewodztwo_name = self.dockwidget.prg_wojewodztwo_cmbbx.currentText()
+            wojewodztwo_name = (
+                self.dockwidget.prg_wojewodztwo_cmbbx.currentText()
+            )
             teryt = self.dockwidget.prg_wojewodztwo_cmbbx.currentData()
             self.url = f"{PRG_URL}teryt={teryt}&adresy_woj"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - adresy z województwa {wojewodztwo_name} ({teryt})'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                f"adresy z województwa {wojewodztwo_name} ({teryt})"
+            )
         elif self.dockwidget.radioButton_adres_kraj.isChecked():
             self.url = f"{PRG_URL}adresy_zbiorcze_{prg_format_danych}"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - adresy z całego kraju - format {prg_format_danych}'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                f"adresy z całego kraju - format {prg_format_danych}"
+            )
         elif self.dockwidget.radioButton_granice_spec.isChecked():
             self.url = f"{PRG_URL}granice_specjalne_{prg_format_danych}"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - granice specjalne z całego kraju - format {prg_format_danych}'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                "granice specjalne z całego kraju - "
+                f"format {prg_format_danych}"
+            )
         elif self.dockwidget.radioButton_jend_admin_wojew.isChecked():
-            wojewodztwo_name = self.dockwidget.prg_wojewodztwo_cmbbx.currentText()
+            wojewodztwo_name = (
+                self.dockwidget.prg_wojewodztwo_cmbbx.currentText()
+            )
             teryt = self.dockwidget.prg_wojewodztwo_cmbbx.currentData()
             self.url = f"{PRG_URL}teryt={teryt}"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - jednostki administracyjne województwa {wojewodztwo_name} ({teryt})'
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                "jednostki administracyjne województwa "
+                f"{wojewodztwo_name} ({teryt})"
+            )
         elif self.dockwidget.radioButton_jedn_admin_kraj.isChecked():
-            self.url = f"{PRG_URL}jednostki_administracyjne_{prg_format_danych}"
-            description = f'Pobieranie danych z Państwowego Rejestru Granic - jednostki administracyjne całego kraju - format {prg_format_danych}'
+            self.url = (
+                f"{PRG_URL}jednostki_administracyjne_{prg_format_danych}"
+            )
+            description = (
+                "Pobieranie danych z Państwowego Rejestru Granic - "
+                "jednostki administracyjne całego "
+                f"kraju - format {prg_format_danych}"
+            )
 
-        if 'None' in self.url:
+        if "None" in self.url:
             self.noAreaSpecifiedWarning()
             return
         MessageUtils.pushMessage(self.iface, description)
 
         task = DownloadPrgTask(
-            description='Pobieranie danych z Państwowego Rejestru Granic',
+            description="Pobieranie danych z Państwowego Rejestru Granic",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             url=self.url,
-            iface=self.iface
+            iface=self.iface,
         )
 
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def invokeTask3dTrees(self):
         connection = self.service_api.checkInternetConnection()
@@ -1468,17 +1966,21 @@ class PobieraczDanychGugik:
             return
         teryt = self.dockwidget.drzewa3d_powiat_cmbbx.currentData()
         task = DownloadTrees3dTask(
-            description=f'Pobieranie powiatowej paczki modelu drzew 3D dla {powiat_name}({teryt})',
+            description=(
+                "Pobieranie powiatowej paczki modelu "
+                f"drzew 3D dla {powiat_name}({teryt})"
+            ),
             folder=self.dockwidget.folder_fileWidget.filePath(),
             teryt_powiat=teryt,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def model3dPoprawnoscDat(self, dict_od_do_data):
         """
-        Funkcja sprawdza warunki dla zakresu dat w których zostały opracowane modele LOD budynków
+        Funkcja sprawdza warunki dla zakresu dat w
+        których zostały opracowane modele LOD budynków
         """
 
         od_data = ""
@@ -1491,15 +1993,24 @@ class PobieraczDanychGugik:
             for year in [od_data, do_data]:
                 if year not in OKRES_DOSTEPNYCH_DANYCH_LOD:
                     title = "Błąd"
-                    message = f"Data {'początkowa' if year == od_data else 'końcowa'} musi być w przedziale od {MIN_YEAR_BUILDINGS_3D} do {CURRENT_YEAR}."
-                    MessageUtils.pushMessageBoxCritical(self.iface.mainWindow(), title, message)
+                    message = (
+                        "Data "
+                        f"{'początkowa' if year == od_data else 'końcowa'} "
+                        "musi być w przedziale od "
+                        f"{MIN_YEAR_BUILDINGS_3D} do {CURRENT_YEAR}."
+                    )
+                    MessageUtils.pushMessageBoxCritical(
+                        self.iface.mainWindow(), title, message
+                    )
                     return False, None, None
 
         except ValueError as err:
             error_value = err.args[0].split(" ")[-1]
             title = "Błąd"
             message = f"Nieprawidłowy format - data {error_value}."
-            MessageUtils.pushMessageBoxCritical(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxCritical(
+                self.iface.mainWindow(), title, message
+            )
             return False, None, None
 
         else:
@@ -1515,20 +2026,38 @@ class PobieraczDanychGugik:
             return False
 
         standard = []
-        if self.dockwidget.model3d_lod1_rdbtn.isChecked() and not self.dockwidget.model3d_lod2_rdbtn.isChecked():
+        if (
+            self.dockwidget.model3d_lod1_rdbtn.isChecked()
+            and not self.dockwidget.model3d_lod2_rdbtn.isChecked()
+        ):
             standard = ["LOD1"]
-        elif self.dockwidget.model3d_lod2_rdbtn.isChecked() and not self.dockwidget.model3d_lod1_rdbtn.isChecked():
+        elif (
+            self.dockwidget.model3d_lod2_rdbtn.isChecked()
+            and not self.dockwidget.model3d_lod1_rdbtn.isChecked()
+        ):
             standard = ["LOD2"]
-        elif self.dockwidget.model3d_lod1_rdbtn.isChecked() and self.dockwidget.model3d_lod2_rdbtn.isChecked():
+        elif (
+            self.dockwidget.model3d_lod1_rdbtn.isChecked()
+            and self.dockwidget.model3d_lod2_rdbtn.isChecked()
+        ):
             standard = ["LOD1", "LOD2"]
-        elif not self.dockwidget.model3d_lod1_rdbtn.isChecked() and not self.dockwidget.model3d_lod2_rdbtn.isChecked():
+        elif (
+            not self.dockwidget.model3d_lod1_rdbtn.isChecked()
+            and not self.dockwidget.model3d_lod2_rdbtn.isChecked()
+        ):
             title = "Ostrzeżenie"
             message = "Nie wybrano standardu"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return False
 
-        od_data_text = self.dockwidget.model3d_dateEdit_comboBox_1.currentText()
-        do_data_text = self.dockwidget.model3d_dateEdit_comboBox_2.currentText()
+        od_data_text = (
+            self.dockwidget.model3d_dateEdit_comboBox_1.currentText()
+        )
+        do_data_text = (
+            self.dockwidget.model3d_dateEdit_comboBox_2.currentText()
+        )
 
         dict_od_do_data = {
             "początkowa": od_data_text,
@@ -1544,8 +2073,13 @@ class PobieraczDanychGugik:
 
         if roznica < 0:
             title = "Ostrzeżenie"
-            message = f"Data początkowa ({od_data}) jest większa od daty końcowej ({do_data})"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Data początkowa ({od_data}) jest większa "
+                f"od daty końcowej ({do_data})"
+                )
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return False
         else:
             data_lista = [rok for rok in range(od_data, do_data + 1)]
@@ -1555,18 +2089,23 @@ class PobieraczDanychGugik:
             self.noAreaSpecifiedWarning()
             return
         teryt_powiat = self.dockwidget.model3d_powiat_cmbbx.currentData()
-        MessageUtils.pushMessage(self.iface, f'Pobieranie powiatowej paczki modelu 3D dla {powiat_name}({teryt_powiat})')
+        MessageUtils.pushMessage(
+            self.iface,
+            "Pobieranie powiatowej paczki modelu 3D "
+            f"dla {powiat_name}({teryt_powiat})",
+        )
         task = DownloadModel3dTask(
-            description=f'Pobieranie powiatowej paczki modelu 3D dla {powiat_name}({teryt_powiat})',
+            description="Pobieranie powiatowej paczki modelu "
+                        f"3D dla {powiat_name}({teryt_powiat})",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             teryt_powiat=teryt_powiat,
             teryt_wojewodztwo=teryt_powiat[0:2],
             standard=standard,
             data_lista=data_lista,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def egibWfsDownloadTask(self, powiat_name, teryt, wfs_dict, wfs_type):
         """Pobiera paczkę danych WFS dla określonego typu (EGiB i RCiN)"""
@@ -1575,15 +2114,16 @@ class PobieraczDanychGugik:
         if not getattr(self, wfs_dict):
             return
         task = DownloadWfsEgibTask(
-            description=f'Pobieranie powiatowej paczki WFS dla {wfs_type} {powiat_name}({teryt})',
+            description="Pobieranie powiatowej paczki WFS dla "
+                        f"{wfs_type} {powiat_name}({teryt})",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             teryt=teryt,
             wfs_url=getattr(self, wfs_dict).get(teryt),
             iface=self.iface,
-            plugin_dir=self.plugin_dir
+            plugin_dir=self.plugin_dir,
         )
         QgsApplication.taskManager().addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def wfsEgibSelectedPowBtnClicked(self):
         """Pobiera paczkę danych WFS EGiB dla powiatów"""
@@ -1600,23 +2140,27 @@ class PobieraczDanychGugik:
             return
         teryt = self.dockwidget.wfs_egib_powiat_cmbbx.currentData()
 
-        MessageUtils.pushMessage(self.iface, f'Pobieranie powiatowej paczki WFS dla EGiB {powiat_name}({teryt})')
+        MessageUtils.pushMessage(
+            self.iface,
+            f"Pobieranie powiatowej paczki WFS dla EGiB {powiat_name}({teryt})"
+        )
 
-        if not hasattr(self, 'egib_wfs_dict'):
-            setattr(self, 'egib_wfs_dict', self.egib_api.getWfsEgibDict())
+        if not hasattr(self, "egib_wfs_dict"):
+            setattr(self, "egib_wfs_dict", self.egib_api.getWfsEgibDict())
         if not self.egib_wfs_dict:
             return
 
         task = DownloadWfsEgibTask(
-            description=f'Pobieranie powiatowej paczki WFS dla EGiB {powiat_name}({teryt})',
+            description="Pobieranie powiatowej paczki WFS "
+                        f"dla EGiB {powiat_name}({teryt})",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             teryt=teryt,
             wfs_url=self.egib_wfs_dict.get(teryt),
             iface=self.iface,
-            plugin_dir=self.plugin_dir
+            plugin_dir=self.plugin_dir,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def radioButtonPowiatyEgibExcel(self):
         if self.dockwidget.powiat_egib_excel_rdbtn.isChecked():
@@ -1641,7 +2185,7 @@ class PobieraczDanychGugik:
         path = self.dockwidget.folder_fileWidget.filePath()
         if not self.checkSavePath(path):
             return
-        egib_excel_zakres_danych = ''
+        egib_excel_zakres_danych = ""
 
         rok = self.dockwidget.egib_excel_dateEdit_comboBox.currentText()
         powiatName = self.dockwidget.egib_excel_powiat_cmbbx.currentText()
@@ -1650,35 +2194,48 @@ class PobieraczDanychGugik:
         terytWoj = self.dockwidget.egib_excel_wojewodztwo_cmbbx.currentData()
 
         if self.dockwidget.powiat_egib_excel_rdbtn.isChecked():
-            egib_excel_zakres_danych = 'powiat'
+            egib_excel_zakres_danych = "powiat"
             if not powiatName:
                 self.noAreaSpecifiedWarning()
                 return
             else:
-                MessageUtils.pushMessage(self.iface, f'Pobieranie danych z Zestawień Zbiorczych EGiB dla {powiatName}({teryt_powiat}) z roku {rok}')
+                MessageUtils.pushMessage(
+                    self.iface,
+                    "Pobieranie danych z Zestawień Zbiorczych EGiB "
+                    f"dla {powiatName}({teryt_powiat}) z roku {rok}",
+                )
         elif self.dockwidget.wojew_egib_excel_rdbtn.isChecked():
-            egib_excel_zakres_danych = 'wojew'
+            egib_excel_zakres_danych = "wojew"
             if not wojName:
                 self.noAreaSpecifiedWarning()
                 return
             else:
-                MessageUtils.pushMessage(self.iface, f'Pobieranie danych z Zestawień Zbiorczych EGiB dla {wojName}({terytWoj}) z roku {rok}')
+                MessageUtils.pushMessage(
+                    self.iface,
+                    "Pobieranie danych z Zestawień Zbiorczych "
+                    f"EGiB dla {wojName}({terytWoj}) z roku {rok}",
+                )
         elif self.dockwidget.kraj_egib_excel_rdbtn.isChecked():
-            egib_excel_zakres_danych = 'kraj'
-            MessageUtils.pushMessage(self.iface, f'Pobieranie danych z Zestawień Zbiorczych EGiB dla całej Polski z roku {rok}')
+            egib_excel_zakres_danych = "kraj"
+            MessageUtils.pushMessage(
+                self.iface,
+                "Pobieranie danych z Zestawień Zbiorczych "
+                f"EGiB dla całej Polski z roku {rok}",
+            )
 
         task = DownloadEgibExcelTask(
-            description=f'Pobieranie danych z Zestawień Zbiorczych EGiB dla {powiatName}({teryt_powiat}) z roku {rok}',
+            description="Pobieranie danych z Zestawień Zbiorczych "
+                        f"EGiB dla {powiatName}({teryt_powiat}) z roku {rok}",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             egib_excel_zakres_danych=egib_excel_zakres_danych,
             rok=rok,
             teryt_powiat=teryt_powiat,
             teryt_wojewodztwo=terytWoj,
-            iface=self.iface
+            iface=self.iface,
         )
 
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     # endregion
 
@@ -1698,16 +2255,20 @@ class PobieraczDanychGugik:
                 atlas_rodzaj = data["rodzaj"]
                 break
 
-        MessageUtils.pushMessage(self.iface, f'Pobieranie danych z Opracowań Tyflologicznych - {atlas_rodzaj}')
+        MessageUtils.pushMessage(
+            self.iface,
+            f"Pobieranie danych z Opracowań Tyflologicznych - {atlas_rodzaj}",
+        )
 
         task = DownloadOpracowaniaTyflologiczneTask(
-            description=f'Pobieranie danych z Opracowań Tyflologicznych - {atlas_rodzaj}',
+            description="Pobieranie danych z Opracowań "
+                        f"Tyflologicznych - {atlas_rodzaj}",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             url=atlas_url,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     # endregion
 
@@ -1722,16 +2283,30 @@ class PobieraczDanychGugik:
             return False
 
         typ = []
-        if self.dockwidget.osnowa_H_rdbtn.isChecked() and not self.dockwidget.osnowa_XY_rdbtn.isChecked():
+        if (
+            self.dockwidget.osnowa_H_rdbtn.isChecked()
+            and not self.dockwidget.osnowa_XY_rdbtn.isChecked()
+        ):
             typ = ["H"]
-        elif self.dockwidget.osnowa_XY_rdbtn.isChecked() and not self.dockwidget.osnowa_H_rdbtn.isChecked():
+        elif (
+            self.dockwidget.osnowa_XY_rdbtn.isChecked()
+            and not self.dockwidget.osnowa_H_rdbtn.isChecked()
+        ):
             typ = ["XY"]
-        elif self.dockwidget.osnowa_H_rdbtn.isChecked() and self.dockwidget.osnowa_XY_rdbtn.isChecked():
+        elif (
+            self.dockwidget.osnowa_H_rdbtn.isChecked()
+            and self.dockwidget.osnowa_XY_rdbtn.isChecked()
+        ):
             typ = ["H", "XY"]
-        elif not self.dockwidget.osnowa_H_rdbtn.isChecked() and not self.dockwidget.osnowa_XY_rdbtn.isChecked():
+        elif (
+            not self.dockwidget.osnowa_H_rdbtn.isChecked()
+            and not self.dockwidget.osnowa_XY_rdbtn.isChecked()
+        ):
             title = "Ostrzeżenie"
             message = "Nie wybrano typu osnowy"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return False
 
         powiat_name = self.dockwidget.osnowa_powiat_cmbbx.currentText()
@@ -1740,17 +2315,22 @@ class PobieraczDanychGugik:
             return
         teryt_powiat = self.dockwidget.osnowa_powiat_cmbbx.currentData()
 
-        MessageUtils.pushMessage(self.iface, f'Pobieranie danych z Podstawowej Osnowy Geodezyjnej - dla powiatu {powiat_name} ({teryt_powiat}) - typ osnowy {typ}')
+        MessageUtils.pushMessage(
+            self.iface,
+            "Pobieranie danych z Podstawowej Osnowy Geodezyjnej - dla "
+            f"powiatu {powiat_name} ({teryt_powiat}) - typ osnowy {typ}",
+        )
 
         task = DownloadOsnowaTask(
-            description=f'Pobieranie danych z Podstawowej Osnowy Geodezyjnej - dla powiatu {powiat_name} ({teryt_powiat})',
+            description="Pobieranie danych z Podstawowej Osnowy Geodezyjnej - "
+                        f"dla powiatu {powiat_name} ({teryt_powiat})",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             teryt_powiat=teryt_powiat,
             typ=typ,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def mesh3dFromLayerBtnClicked(self):
         connection = self.service_api.checkInternetConnection()
@@ -1765,7 +2345,7 @@ class PobieraczDanychGugik:
             mesh3d_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych Mesh 3D..."
+                "Trwa wyszukiwanie danych Mesh 3D...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=1000)
@@ -1784,10 +2364,13 @@ class PobieraczDanychGugik:
                 mesh3d_notification.deleteLater()
                 self.dockwidget.mesh3d_fromLayer_btn.setEnabled(True)
         else:
-            MessageUtils.pushWarning(self.iface, "Nie wskazano warstwy wektorowej")
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def aerotriangulacjaFromLayerBtnClicked(self):
-        """Kliknięcie plawisza pobierania Aerotriangulacji przez wybór warstwą wektorową"""
+        """Kliknięcie plawisza pobierania
+        Aerotriangulacji przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -1797,23 +2380,29 @@ class PobieraczDanychGugik:
             return False
 
         bledy = 0
-        layer = self.dockwidget.aerotriangulacja_mapLayerComboBox.currentLayer()
+        layer = (
+            self.dockwidget.aerotriangulacja_mapLayerComboBox.currentLayer()
+        )
 
         if layer:
             aero_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych dla aerotriangulacji..."
+                "Trwa wyszukiwanie danych dla aerotriangulacji...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=1000)
 
                 # zablokowanie klawisza pobierania
-                self.dockwidget.aerotriangulacja_fromLayer_btn.setEnabled(False)
+                self.dockwidget.aerotriangulacja_fromLayer_btn.setEnabled(
+                    False
+                )
 
                 aerotriangulacjaList = []
                 for point in points:
-                    subList = aerotriangulacja_api.getAerotriangulacjaListbyPoint1992(point=point)
+                    subList = aero_api.getAerotriangulacjaListbyPoint1992(
+                        point=point
+                    )
                     if subList:
                         aerotriangulacjaList.extend(subList)
                     else:
@@ -1830,67 +2419,89 @@ class PobieraczDanychGugik:
             # odblokowanie klawisza pobierania
 
         else:
-            MessageUtils.pushWarning(self.iface, "Nie wskazano warstwy wektorowej")
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadAerotriangulacjiForSinglePoint(self, point):
         """Pobiera Aerotriangulacji dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
-        aerotriangulacjaList = aerotriangulacja_api.getAerotriangulacjaListbyPoint1992(point=point_reprojected)
+        aerotriangulacjaList = (
+            aero_api.getAerotriangulacjaListbyPoint1992(
+                point=point_reprojected
+            )
+        )
         self.filterAerotriangulacjaListAndRunTask(aerotriangulacjaList)
 
     def downloadMesh3dForSinglePoint(self, point):
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
-        mesh_objs = mesh3d_api.getMesh3dListbyPoint1992(point=point_reprojected)
+        mesh_objs = mesh3d_api.getMesh3dListbyPoint1992(
+            point=point_reprojected
+        )
         self.filterMeshListAndRunTask(mesh_objs)
 
     def filterAerotriangulacjaListAndRunTask(self, aerotriangulacjaList):
-        """Filtruje listę dostępnych plików Areotriangulacji i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików
+        Areotriangulacji i uruchamia wątek QgsTask"""
         if not aerotriangulacjaList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = "Znaleziono %d plików spełniających kryteria. Czy chcesz je wszystkie pobrać?" % len(
-                aerotriangulacjaList)
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                "Znaleziono %d plików spełniających kryteria. "
+                "Czy chcesz je wszystkie pobrać?"
+                % len(aerotriangulacjaList)
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 # pobieranie areotriangulacji
-                task = DownloadAerotriangulacjaTask(description='Pobieranie plików danych o aerotriangulacji',
-                                                    aerotriangulacjaList=aerotriangulacjaList,
-                                                    folder=self.dockwidget.folder_fileWidget.filePath(),
-                                                    iface=self.iface)
+                task = DownloadAerotriangulacjaTask(
+                    description="Pobieranie plików danych o aerotriangulacji",
+                    aerotriangulacjaList=aerotriangulacjaList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def filterMeshListAndRunTask(self, mesh_objs):
         if not mesh_objs:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = f'Znaleziono {len(mesh_objs)} plików spełniających kryteria. Czy chcesz je wszystkie pobrać?'
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Znaleziono {len(mesh_objs)} plików spełniających "
+                "kryteria. Czy chcesz je wszystkie pobrać?"
+                )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 task = DownloadMesh3dTask(
-                    description='Pobieranie plików danych siatkowych modeli 3D',
+                    description="Pobieranie plików danych "
+                                "siatkowych modeli 3D",
                     mesh_objs=mesh_objs,
                     folder=self.dockwidget.folder_fileWidget.filePath(),
-                    iface=self.iface
+                    iface=self.iface,
                 )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasAerotriangulacjaClicked(self, point):
         """Zdarzenie kliknięcia przez wybór Aerotriangulacji z mapy"""
@@ -1911,7 +2522,8 @@ class PobieraczDanychGugik:
         self.downloadMesh3dForSinglePoint(point)
 
     def linieMozaikowaniaArchFromLayerBtnClicked(self):
-        """Kliknięcie plawisza pobierania Linii Mozaikowania przez wybór warstwą wektorową"""
+        """Kliknięcie plawisza pobierania Linii
+        Mozaikowania przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -1921,23 +2533,30 @@ class PobieraczDanychGugik:
             return False
 
         bledy = 0
-        layer = self.dockwidget.linie_mozaikowania_mapLayerComboBox.currentLayer()
+        layer = (
+            self.dockwidget.linie_mozaikowania_mapLayerComboBox.currentLayer()
+        )
 
         if layer:
             mosaic_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych linii mozaikowania..."
+                "Trwa wyszukiwanie danych linii mozaikowania...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=1000)
 
                 # zablokowanie klawisza pobierania
-                self.dockwidget.linie_mozaikowania_arch_fromLayer_btn.setEnabled(False)
+                btn_downl = (
+                    self.dockwidget.linie_mozaikowania_arch_fromLayer_btn
+                )
+                btn_downl.setEnabled(False)
 
                 mozaikaList = []
                 for point in points:
-                    subList = mozaika_api.getMozaikaListbyPoint1992(point=point)
+                    subList = mozaika_api.getMozaikaListbyPoint1992(
+                        point=point
+                    )
                     if subList:
                         mozaikaList.extend(subList)
                     else:
@@ -1948,44 +2567,58 @@ class PobieraczDanychGugik:
                 mosaic_notification.close()
                 mosaic_notification.deleteLater()
                 # odblokowanie klawisza pobierania
-                self.dockwidget.linie_mozaikowania_arch_fromLayer_btn.setEnabled(True)
+                btn = self.dockwidget.linie_mozaikowania_arch_fromLayer_btn
+                btn.setEnabled(True)
 
             self.filterMozaikaListAndRunTask(mozaikaList)
             # print("%d zapytań się nie powiodło" % bledy)
 
         else:
-            MessageUtils.pushWarning(self.iface, "Nie wskazano warstwy wektorowej")
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadMozaikaForSinglePoint(self, point):
         """Pobiera Linie Mozaikowania dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
-        mozaikaList = mozaika_api.getMozaikaListbyPoint1992(point=point_reprojected)
+        mozaikaList = mozaika_api.getMozaikaListbyPoint1992(
+            point=point_reprojected
+        )
 
         self.filterMozaikaListAndRunTask(mozaikaList)
 
     def filterMozaikaListAndRunTask(self, mozaikaList):
-        """Filtruje listę dostępnych plików Linii Mozaikowania i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików Linii
+        Mozaikowania i uruchamia wątek QgsTask"""
         if not mozaikaList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = f"Znaleziono {len(mozaikaList)} plików spełniających kryteria. Czy chcesz je wszystkie pobrać?"
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Znaleziono {len(mozaikaList)} plików spełniających "
+                "kryteria. Czy chcesz je wszystkie pobrać?"
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 # pobieranie linii mozaikowania
-                task = DownloadMozaikaTask(description='Pobieranie plików danych o linii mozaikowania',
-                                           mozaikaList=mozaikaList,
-                                           folder=self.dockwidget.folder_fileWidget.filePath(),
-                                           iface=self.iface)
+                task = DownloadMozaikaTask(
+                    description="Pobieranie plików danych o "
+                                "linii mozaikowania",
+                    mozaikaList=mozaikaList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasMozaikaClicked(self, point):
         """Zdarzenie kliknięcia przez wybór Linii Mozaikowania z mapy"""
@@ -2000,7 +2633,8 @@ class PobieraczDanychGugik:
 
     # region wizualizacja kartograficzna BDOT10k
     def wizualizacjaKartoFromLayerBtnClicked(self):
-        """Kliknięcie plawisza pobierania Wizualizacji kartograficznej BDOT10k przez wybór warstwą wektorową"""
+        """Kliknięcie plawisza pobierania Wizualizacji kartograficznej
+        BDOT10k przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -2010,26 +2644,29 @@ class PobieraczDanychGugik:
             return False
 
         bledy = 0
-        layer = self.dockwidget.wizualizacja_karto_mapLayerComboBox.currentLayer()
+        layer = (
+            self.dockwidget.wizualizacja_karto_mapLayerComboBox.currentLayer()
+        )
         skala_wartosc = self.getSelectedScaleForWizualizacjaKarto()
 
         if layer:
             karto_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych wizualizacji kartograficznej..."
+                "Trwa wyszukiwanie danych wizualizacji kartograficznej...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=500)
 
                 # zablokowanie klawisza pobierania
-                self.dockwidget.wizualizacja_karto_fromLayer_btn.setEnabled(False)
+                self.dockwidget.wizualizacja_karto_fromLayer_btn.setEnabled(
+                    False
+                )
 
                 wizKartoList = []
                 for point in points:
-                    subList = wizualizacja_karto_api.getWizualizacjaKartoListbyPoint1992(
-                        point=point,
-                        skala=skala_wartosc
+                    subList = wk_api.getWizualizacjaKartoListbyPoint1992(
+                        point=point, skala=skala_wartosc
                     )
                     if subList:
                         wizKartoList.extend(subList)
@@ -2040,51 +2677,67 @@ class PobieraczDanychGugik:
                 karto_notification.close()
                 karto_notification.deleteLater()
                 # odblokowanie klawisza pobierania
-                self.dockwidget.wizualizacja_karto_fromLayer_btn.setEnabled(True)
+                self.dockwidget.wizualizacja_karto_fromLayer_btn.setEnabled(
+                    True
+                )
             # print("list: ", wizKartoList)
             self.filterWizualizacjaKartoListAndRunTask(wizKartoList)
             # print("%d zapytań się nie powiodło" % bledy)
 
         else:
-            MessageUtils.pushWarning(self.iface, "Nie wskazano warstwy wektorowej")
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadWizualizacjaKartoForSinglePoint(self, point):
-        """Pobiera Wizualizacji Kartograficznej BDOT10k dla pojedynczego punktu"""
+        """Pobiera Wizualizacji Kartograficznej
+        BDOT10k dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
         skala_wartosc = self.getSelectedScaleForWizualizacjaKarto()
 
-        wizKartoList = wizualizacja_karto_api.getWizualizacjaKartoListbyPoint1992(
-            point=point_reprojected,
-            skala=skala_wartosc
+        wizKartoList = (
+            wk_api.getWizualizacjaKartoListbyPoint1992(
+                point=point_reprojected, skala=skala_wartosc
+            )
         )
         self.filterWizualizacjaKartoListAndRunTask(wizKartoList)
 
     def filterWizualizacjaKartoListAndRunTask(self, wizKartoList):
-        """Filtruje listę dostępnych plików Wizualizacji Kartograficznej BDOT10k i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików Wizualizacji
+        Kartograficznej BDOT10k i uruchamia wątek QgsTask"""
         if not wizKartoList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = f"Znaleziono {len(wizKartoList)} plików spełniających kryteria. Czy chcesz je wszystkie pobrać?"
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Znaleziono {len(wizKartoList)} plików spełniających "
+                "kryteria. Czy chcesz je wszystkie pobrać?"
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 # pobieranie wizualizacji kartograficznej BDOT10k
-                task = DownloadWizKartoTask(description='Pobieranie danych pdf o wizualizacji kartograficznej BDOT10k',
-                                            wizKartoList=wizKartoList,
-                                            folder=self.dockwidget.folder_fileWidget.filePath(),
-                                            iface=self.iface)
+                task = DownloadWizKartoTask(
+                    description="Pobieranie danych pdf o wizualizacji "
+                                "kartograficznej BDOT10k",
+                    wizKartoList=wizKartoList,
+                    folder=self.dockwidget.folder_fileWidget.filePath(),
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasWizualizacjaKartoClicked(self, point):
-        """Zdarzenie kliknięcia przez wybór Wizualizacji Kartograficznej BDOT10k z mapy"""
+        """Zdarzenie kliknięcia przez wybór
+        Wizualizacji Kartograficznej BDOT10k z mapy"""
         """point - QgsPointXY"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
@@ -2097,7 +2750,7 @@ class PobieraczDanychGugik:
         Zwraca klucz dla wybranej skali
         """
         for scale_key, scale_config in WIZUALIZACJA_KARTO_CONFIG.items():
-            btn_name = scale_config.get('btn_name')
+            btn_name = scale_config.get("btn_name")
             if btn_name:
                 if hasattr(self.dockwidget, btn_name):
                     button_widget = getattr(self.dockwidget, btn_name)
@@ -2122,7 +2775,8 @@ class PobieraczDanychGugik:
     # region archiwalne kartoteki osnów geodezyjnych
 
     def osnowaArchFromLayerBtnClicked(self):
-        """Kliknięcie plawisza pobierania Archiwalnych kartotek osnów geodezyjnych przez wybór warstwą wektorową"""
+        """Kliknięcie plawisza pobierania Archiwalnych kartotek
+        osnów geodezyjnych przez wybór warstwą wektorową"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -2133,13 +2787,15 @@ class PobieraczDanychGugik:
 
         bledy = 0
         layer = self.dockwidget.osnowa_arch_mapLayerComboBox.currentLayer()
-        is_kronsztad = True if self.dockwidget.niwelacyjne_rdbtn.isChecked() else False
+        is_kronsztad = (
+            True if self.dockwidget.niwelacyjne_rdbtn.isChecked() else False
+        )
 
         if layer:
             osnowa_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych osnów geodezyjnych..."
+                "Trwa wyszukiwanie danych osnów geodezyjnych...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=500)
@@ -2149,9 +2805,10 @@ class PobieraczDanychGugik:
 
                 kartotekiOsnowList = []
                 for point in points:
-                    subList = kartoteki_osnow_api.getKartotekiOsnowListbyPoint1992(
-                        point=point,
-                        is_kronsztad=is_kronsztad
+                    subList = (
+                        kartoteki_osnow_api.getKartotekiOsnowListbyPoint1992(
+                            point=point, is_kronsztad=is_kronsztad
+                        )
                     )
                     if subList:
                         kartotekiOsnowList.extend(subList)
@@ -2168,45 +2825,58 @@ class PobieraczDanychGugik:
             # print("%d zapytań się nie powiodło" % bledy)
 
         else:
-            MessageUtils.pushWarning(self.iface, "Nie wskazano warstwy wektorowej")
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadKartotekiOsnowForSinglePoint(self, point):
-        """Pobiera Archiwalne kartoteki osnów geodezyjnych dla pojedynczego punktu"""
+        """Pobiera Archiwalne kartoteki osnów
+        geodezyjnych dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
         is_kronsztad = self.dockwidget.niwelacyjne_rdbtn.isChecked()
-        kartotekiOsnowList = kartoteki_osnow_api.getKartotekiOsnowListbyPoint1992(
-            point=point_reprojected,
-            is_kronsztad=is_kronsztad
+        kartotekiOsnowList = (
+            kartoteki_osnow_api.getKartotekiOsnowListbyPoint1992(
+                point=point_reprojected, is_kronsztad=is_kronsztad
+            )
         )
         self.filterKartotekiOsnowListAndRunTask(kartotekiOsnowList)
 
     def filterKartotekiOsnowListAndRunTask(self, kartotekiOsnowList):
-        """Filtruje listę dostępnych plików Archiwalnych kartotek osnów i uruchamia wątek QgsTask"""
+        """Filtruje listę dostępnych plików Archiwalnych
+        kartotek osnów i uruchamia wątek QgsTask"""
         if not kartotekiOsnowList:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = f"Znaleziono {len(kartotekiOsnowList)} plików spełniających kryteria. Czy chcesz je wszystkie pobrać?"
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Znaleziono {len(kartotekiOsnowList)} plików spełniających "
+                "kryteria. Czy chcesz je wszystkie pobrać?"
+                )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 # pobieranie wizualizacji kartograficznej BDOT10k
                 task = DownloadKartotekiOsnowTask(
-                    description='Pobieranie danych o archiwalnych kartotekach osnów geodezyjnych',
+                    description="Pobieranie danych o archiwalnych "
+                                "kartotekach osnów geodezyjnych",
                     kartotekiOsnowList=kartotekiOsnowList,
                     folder=self.dockwidget.folder_fileWidget.filePath(),
-                    iface=self.iface)
+                    iface=self.iface,
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def canvasKartotekiOsnowClicked(self, point):
-        """Zdarzenie kliknięcia przez wybór Archiwalnych kartotek osnów geodezyjnych z mapy"""
+        """Zdarzenie kliknięcia przez wybór Archiwalnych
+        kartotek osnów geodezyjnych z mapy"""
         """point - QgsPointXY"""
         connection = self.service_api.checkInternetConnection()
         if not connection:
@@ -2240,24 +2910,32 @@ class PobieraczDanychGugik:
         teryt = self.dockwidget.archiwalne_powiat_cmbbx.currentData()
         rok = self.dockwidget.archiwalne_bdot_dateEdit_comboBox.currentText()
 
-        MessageUtils.pushMessage(self.iface, f'Pobieranie powiatowej paczki danych archiwalnych BDOT10k dla {powiatName}({teryt}) z roku {rok}')
+        MessageUtils.pushMessage(
+            self.iface,
+            "Pobieranie powiatowej paczki danych archiwalnych "
+            f"BDOT10k dla {powiatName}({teryt}) z roku {rok}",
+        )
 
         task = DownloadArchiwalnyBdotTask(
-            description=f'Pobieranie powiatowej paczki danych archiwalnych BDOT10k dla {powiatName}({teryt}) z roku {rok}',
+            description="Pobieranie powiatowej paczki danych archiwalnych "
+                        f"BDOT10k dla {powiatName}({teryt}) z roku {rok}",
             folder=self.dockwidget.folder_fileWidget.filePath(),
             format_danych=format_danych,
             teryt=teryt,
             rok=rok,
-            iface=self.iface
+            iface=self.iface,
         )
         self.task_mngr.addTask(task)
-        MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+        MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     # endregion
 
     # region zdjęcia lotnicze
     def zdjeciaLotniczeFromLayerBtnClicked(self):
-        """Kliknięcie plawisza pobierania Zdjęć Lotniczych przez wybór warstwą wektorową"""
+        """
+        Kliknięcie plawisza pobierania Zdjęć
+        Lotniczych przez wybór warstwą wektorową
+        """
         connection = self.service_api.checkInternetConnection()
         if not connection:
             return
@@ -2267,23 +2945,31 @@ class PobieraczDanychGugik:
             return False
 
         bledy = 0
-        layer = self.dockwidget.zdjecia_lotnicze_mapLayerComboBox.currentLayer()
+        layer = (
+            self.dockwidget.zdjecia_lotnicze_mapLayerComboBox.currentLayer()
+        )
 
         if layer:
             aviation_photos_notification = MessageUtils.downloadNotifcation(
                 self.iface.mainWindow(),
                 "Wyszukiwanie danych",
-                "Trwa wyszukiwanie danych zdjęć lotniczych..."
+                "Trwa wyszukiwanie danych zdjęć lotniczych...",
             )
             try:
                 points = self.pointsFromVectorLayer(layer, density=1000)
 
                 # zablokowanie klawisza pobierania
-                self.dockwidget.zdjecia_lotnicze_fromLayer_btn.setEnabled(False)
+                self.dockwidget.zdjecia_lotnicze_fromLayer_btn.setEnabled(
+                    False
+                )
 
                 zdjeciaLotniczeList = []
                 for point in points:
-                    subList = zdjecia_lotnicze_api.getZdjeciaLotniczeListbyPoint1992(point=point)
+                    subList = (
+                        zdjecia_lotnicze_api.getZdjeciaLotniczeListbyPoint1992(
+                            point=point
+                        )
+                    )
                     if subList:
                         zdjeciaLotniczeList.extend(subList)
                     else:
@@ -2298,25 +2984,34 @@ class PobieraczDanychGugik:
             self.filterZdjeciaLotniczeListAndRunTask(zdjeciaLotniczeList)
 
         else:
-            MessageUtils.pushWarning(self.iface, "Nie wskazano warstwy wektorowej")
+            MessageUtils.pushWarning(
+                self.iface, "Nie wskazano warstwy wektorowej"
+            )
 
     def downloadZdjeciaLotniczeForSinglePoint(self, point):
         """Pobiera Zdjecia Lotnicze dla pojedynczego punktu"""
         point_reprojected = LayersUtils.pointToCrs(
-            point=point,
-            project=self.project,
-            dest_crs=CRS
+            point=point, project=self.project, dest_crs=CRS
         )
-        zdjeciaLotniczeList = zdjecia_lotnicze_api.getZdjeciaLotniczeListbyPoint1992(point=point_reprojected)
+        zdjeciaLotniczeList = (
+            zdjecia_lotnicze_api.getZdjeciaLotniczeListbyPoint1992(
+                point=point_reprojected
+            )
+        )
         self.filterZdjeciaLotniczeListAndRunTask(zdjeciaLotniczeList)
 
     def filterZdjeciaLotniczeListAndRunTask(self, zdjeciaLotniczeList):
-        """Filtruje listę dostępnych plików Zdjęć Lotniczych i uruchamia wątek QgsTask"""
-        zdjeciaLotniczeList = self.filterzdjeciaLotniczeList(zdjeciaLotniczeList)
+        """
+        Filtruje listę dostępnych plików Zdjęć
+        Lotniczych i uruchamia wątek QgsTask
+        """
+        zdjeciaLotniczeList = self.filterzdjeciaLotniczeList(
+            zdjeciaLotniczeList
+        )
         zdjeciaLotniczeList_brak_url = []
         filtered_list = []
         for zdj in zdjeciaLotniczeList:
-            if zdj.get('url') == "brak zdjęcia":
+            if zdj.get("url") == "brak zdjęcia":
                 zdjeciaLotniczeList_brak_url.append(zdj)
             else:
                 filtered_list.append(zdj)
@@ -2325,43 +3020,78 @@ class PobieraczDanychGugik:
         if not filtered_list:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = f"Znaleziono {len(filtered_list)} plików spełniających kryteria. Czy chcesz je wszystkie pobrać?"
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Znaleziono {len(filtered_list)} plików spełniających "
+                "kryteria. Czy chcesz je wszystkie pobrać?"
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 task = DownloadZdjeciaLotniczeTask(
-                    description='Pobieranie plików zdjęć lotniczych',
+                    description="Pobieranie plików zdjęć lotniczych",
                     zdjeciaLotniczeList=filtered_list,
                     zdjeciaLotniczeList_brak_url=zdjeciaLotniczeList_brak_url,
                     folder=self.dockwidget.folder_fileWidget.filePath(),
-                    iface=self.iface
+                    iface=self.iface,
                 )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def filterzdjeciaLotniczeList(self, zdjeciaLotniczeList):
         """Filtruje listę zdjęć lotniczych"""
 
         if self.dockwidget.zdjecia_lotnicze_filter_groupBox.isChecked():
-            if not (self.dockwidget.zdjecia_lotnicze_kolor_cmbbx.currentText() == 'wszystkie'):
-                zdjeciaLotniczeList = [zdjecie for zdjecie in zdjeciaLotniczeList if
-                                       zdjecie.get(
-                                           'przestrzenBarwna') == self.dockwidget.zdjecia_lotnicze_kolor_cmbbx.currentText()]
+            if not (
+                self.dockwidget.zdjecia_lotnicze_kolor_cmbbx.currentText()
+                == "wszystkie"
+            ):
+                zdjeciaLotniczeList = [
+                    zdjecie
+                    for zdjecie in zdjeciaLotniczeList
+                    if zdjecie.get("przestrzenBarwna")
+                    == self.dockwidget
+                    .zdjecia_lotnicze_kolor_cmbbx
+                    .currentText()
+                ]
             if self.dockwidget.zdjecia_lotnicze_from_dateTimeEdit.date():
-                zdjeciaLotniczeList = [zdjecie for zdjecie in zdjeciaLotniczeList if
-                                       str(zdjecie.get('dataNalotu')) >= str(
-                                           self.dockwidget.zdjecia_lotnicze_from_dateTimeEdit.dateTime().toPyDateTime().date())]
+                zdjeciaLotniczeList = [
+                    zdjecie
+                    for zdjecie in zdjeciaLotniczeList
+                    if str(zdjecie.get("dataNalotu"))
+                    >= str(
+                        self.dockwidget.zdjecia_lotnicze_from_dateTimeEdit
+                        .dateTime()
+                        .toPyDateTime()
+                        .date()
+                    )
+                ]
             if self.dockwidget.zdjecia_lotnicze_to_dateTimeEdit.date():
-                zdjeciaLotniczeList = [zdjecie for zdjecie in zdjeciaLotniczeList if
-                                       str(zdjecie.get('dataNalotu')) <= str(
-                                           self.dockwidget.zdjecia_lotnicze_to_dateTimeEdit.dateTime().toPyDateTime().date())]
-            if not (self.dockwidget.zdjecia_lotnicze_source_cmbbx.currentText() == 'wszystkie'):
-                zdjeciaLotniczeList = [zdjecie for zdjecie in zdjeciaLotniczeList if
-                                       zdjecie.get(
-                                           'zrodloDanych') == self.dockwidget.zdjecia_lotnicze_source_cmbbx.currentText()]
+                date_edit = self.dockwidget.zdjecia_lotnicze_to_dateTimeEdit
+                date_to = str(date_edit.dateTime().toPyDateTime().date())
+                zdjeciaLotniczeList = [
+                    zdjecie
+                    for zdjecie in zdjeciaLotniczeList
+                    if str(zdjecie.get("dataNalotu")) <= date_to
+                ]
+            if not (
+                self.dockwidget.zdjecia_lotnicze_source_cmbbx.currentText()
+                == "wszystkie"
+            ):
+                cmbbx = self.dockwidget.zdjecia_lotnicze_source_cmbbx
+                source = cmbbx.currentText()
+                zdjeciaLotniczeList = [
+                    zdjecie
+                    for zdjecie in zdjeciaLotniczeList
+                    if zdjecie.get("zrodloDanych")
+                    == source
+                ]
 
         return zdjeciaLotniczeList
 
@@ -2379,7 +3109,7 @@ class PobieraczDanychGugik:
     def pointsFromVectorLayer(self, layer, density=1000):
         """tworzy punkty do zapytań na podstawie warstwy wektorowej"""
         # zamiana na 1992
-        if layer.crs() != QgsCoordinateReferenceSystem('EPSG:' + CRS):
+        if layer.crs() != QgsCoordinateReferenceSystem("EPSG:" + CRS):
             layer = LayersUtils.layerToCrs(layer, CRS)
 
         if layer.geometryType() == QgsWkbTypes.GeometryType.LineGeometry:
@@ -2401,17 +3131,17 @@ class PobieraczDanychGugik:
 
         i uruchamia wątek QgsTask"""
 
-        if dataType == 'LAS':
+        if dataType == "LAS":
             filterFunction = self.filterLasList
             downloadTask = DownloadLasTask
-        if dataType == 'ORTOFOTO':
+        if dataType == "ORTOFOTO":
             filterFunction = self.filterOrtoList
             downloadTask = DownloadOrtofotoTask
-        if dataType == 'NMT':
+        if dataType == "NMT":
             filterFunction = self.filterNmtList
             downloadTask = DownloadNmtTask
             self.dockwidget.nmpt_rdbtn.isChecked()
-        if dataType == 'REFLECTANCE':
+        if dataType == "REFLECTANCE":
             pass
 
         # usuwanie duplikatów
@@ -2424,19 +3154,28 @@ class PobieraczDanychGugik:
         if len(dataList) == 0:
             title = "Komunikat"
             message = "Nie znaleniono danych spełniających kryteria"
-            MessageUtils.pushMessageBoxInfo(self.iface.mainWindow(), title, message)
+            MessageUtils.pushMessageBoxInfo(
+                self.iface.mainWindow(), title, message
+            )
             return
         else:
             title = "Potwierdź pobieranie"
-            message = f"Znaleziono {len(dataList)} plików spełniających kryteria. Czy chcesz je wszystkie pobrać?"
-            reply = MessageUtils.pushMessageBoxYesNo(self.iface.mainWindow(), title, message)
+            message = (
+                f"Znaleziono {len(dataList)} plików spełniających kryteria. "
+                "Czy chcesz je wszystkie pobrać?"
+            )
+            reply = MessageUtils.pushMessageBoxYesNo(
+                self.iface.mainWindow(), title, message
+            )
             if reply:
                 # pobieranie plików
-                task = downloadTask(f'Pobieranie plików {dataType}',
-                                    dataList,
-                                    self.dockwidget.folder_fileWidget.filePath())
+                task = downloadTask(
+                    f"Pobieranie plików {dataType}",
+                    dataList,
+                    self.dockwidget.folder_fileWidget.filePath(),
+                )
                 self.task_mngr.addTask(task)
-                MessageUtils.pushLogInfo('Dodano nowe zadanie.')
+                MessageUtils.pushLogInfo("Dodano nowe zadanie.")
 
     def captureBtnClicked(self, clickTool):
         """Kliknięcie klawisza pobierania danych przez wybór z mapy"""
@@ -2452,24 +3191,24 @@ class PobieraczDanychGugik:
         """Sprawdza czy ścieżka jest poprawna i zwraca Boolean"""
         if not path:
             self.iface.messageBar().pushCritical(
-                "Ostrzeżenie:",
-                'Nie wskazano wskazano miejsca zapisu plików'
+                "Ostrzeżenie:", "Nie wskazano wskazano miejsca zapisu plików"
             )
             return False
         elif not os.path.exists(path):
             self.iface.messageBar().pushCritical(
                 "Ostrzeżenie:",
-                'Wskazano nieistniejącą ścieżkę do zapisu plików'
+                "Wskazano nieistniejącą ścieżkę do zapisu plików",
             )
             return False
         else:
             return True
 
     def noAreaSpecifiedWarning(self):
-        MessageUtils.pushWarning(self.iface, 'Nie wskazano obszaru')
+        MessageUtils.pushWarning(self.iface, "Nie wskazano obszaru")
 
     def showUnavailableFormat(self):
         MessageUtils.pushWarning(
             self.iface,
-            "Dla podanego obszaru nie ma dostępnego pliku w formacie GeoParquet"  # E501
+            "Dla podanego obszaru nie ma dostępnego "
+            "pliku w formacie GeoParquet",  # E501
         )

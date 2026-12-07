@@ -30,13 +30,19 @@ class DownloadOrtofotoTask(QgsTask):
         results = []
         for orto in self.ortoList:
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
-            orto_url = orto.get('url')
+            orto_url = orto.get("url")
             if not orto_url:
                 continue
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {orto_url}')
-            is_success, message = self.service_api.retreiveFile(url=orto_url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {orto_url}"
+            )
+            is_success, message = self.service_api.retreiveFile(
+                url=orto_url, destFolder=self.folder, obj=self
+            )
             self.setProgress(self.progress() + 100 / total)
             results.append(is_success)
             if not is_success:
@@ -48,7 +54,11 @@ class DownloadOrtofotoTask(QgsTask):
         if all(results):
             self.exception = True
 
-        FileUtils.createReport(os.path.join(self.folder, 'pobieracz_ortofoto'), HEADERS_MAPPING['ORTHOPHOTO_HEADERS'], self.ortoList)
+        FileUtils.createReport(
+            os.path.join(self.folder, "pobieracz_ortofoto"),
+            HEADERS_MAPPING["ORTHOPHOTO_HEADERS"],
+            self.ortoList,
+        )
 
         return True
 
@@ -63,13 +73,25 @@ class DownloadOrtofotoTask(QgsTask):
         result is the return value from self.run.
         """
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane ortofotomapy')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane z ortofotomapy zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane ortofotomapy")
+            MessageUtils.pushSuccess(
+                self.iface, "Udało się! Dane z ortofotomapy zostały pobrane."
+            )
         else:
-            error_msg = str(self.exception) if self.exception and self.exception is not True else "Nieznany błąd"
-            MessageUtils.pushLogWarning(f"Nie udało się pobrać danych ortofotomapy. Wystąpił błąd: {error_msg}")
-            MessageUtils.pushWarning(self.iface, f'Dane z ortofotomapy nie zostały pobrane: {error_msg}')
+            error_msg = (
+                str(self.exception)
+                if self.exception and self.exception is not True
+                else "Nieznany błąd"
+            )
+            MessageUtils.pushLogWarning(
+                "Nie udało się pobrać danych ortofotomapy. "
+                f"Wystąpił błąd: {error_msg}"
+            )
+            MessageUtils.pushWarning(
+                self.iface,
+                f"Dane z ortofotomapy nie zostały pobrane: {error_msg}",
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie ortofotomapy')
+        MessageUtils.pushLogWarning("Anulowano pobieranie ortofotomapy")
         super().cancel()

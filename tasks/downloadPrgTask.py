@@ -16,7 +16,7 @@ class DownloadPrgTask(QgsTask):
 
     def run(self):
         MessageUtils.pushLogInfo(f'Rozpoczęto zadanie: "{self.description()}"')
-        MessageUtils.pushLogInfo(f'Pobieram {self.url}')
+        MessageUtils.pushLogInfo(f"Pobieram {self.url}")
         is_success, message = self.service_api.retreiveFile(
             url=self.url,
             destFolder=self.folder,
@@ -27,10 +27,9 @@ class DownloadPrgTask(QgsTask):
 
     def finished(self, result):
         if result:
-            MessageUtils.pushLogInfo('Pobrano dane PRG')
+            MessageUtils.pushLogInfo("Pobrano dane PRG")
             MessageUtils.pushSuccess(
-                self.iface,
-                "Udało się! Dane PRG zostały pobrane."
+                self.iface, "Udało się! Dane PRG zostały pobrane."
             )
         else:
             if self.exception and self.exception is not True:
@@ -41,10 +40,9 @@ class DownloadPrgTask(QgsTask):
                 f"Nie udało się pobrać danych PRG. Wystąpił błąd: {error_msg}"
             )
             MessageUtils.pushWarning(
-                self.iface,
-                f"Dane PRG nie zostały pobrane: {error_msg}"
+                self.iface, f"Dane PRG nie zostały pobrane: {error_msg}"
             )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych PRG')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych PRG")
         super().cancel()

@@ -9,15 +9,17 @@ def getOrtoListbyPoint1992(point):
     x = point.x()
     y = point.y()
     service_api = ServiceAPI()
-    layers = service_api.getAllLayers(url=ORTOFOTOMAPA_WMS_URL, service='WMS')
+    layers = service_api.getAllLayers(url=ORTOFOTOMAPA_WMS_URL, service="WMS")
 
     params = WMS_GET_FEATURE_INFO_PARAMS.copy()
-    params.update({
-        'version': '1.3.0',
-        'layers': ','.join(layers),
-        'bbox': '%f,%f,%f,%f' % (y - 50, x - 50, y + 50, x + 50),
-        'query_layers': ','.join(layers)
-    })
+    params.update(
+        {
+            "version": "1.3.0",
+            "layers": ",".join(layers),
+            "bbox": "%f,%f,%f,%f" % (y - 50, x - 50, y + 50, x + 50),
+            "query_layers": ",".join(layers),
+        }
+    )
 
     resp = service_api.getRequest(params=params, url=ORTOFOTOMAPA_WMS_URL)
     return getWmsObjects(resp)

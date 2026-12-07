@@ -1,4 +1,3 @@
-
 from qgis.core import QgsApplication, QgsTask
 from ..utils import MessageUtils, FileUtils
 from ..wfs import WfsEgib
@@ -27,7 +26,9 @@ class DownloadWfsEgibTask(QgsTask):
         self.path = WfsEgib.createFolder(self.teryt, self.folder)
 
         self.wfsEgib = WfsEgib()
-        self.name_error = self.wfsEgib.saveXml(self.path, self.caps_url, self.teryt, obj=self)
+        self.name_error = self.wfsEgib.saveXml(
+            self.path, self.caps_url, self.teryt, obj=self
+        )
         self.wfsEgib = None
 
         if self.isCanceled():
@@ -38,13 +39,20 @@ class DownloadWfsEgibTask(QgsTask):
     def finished(self, result):
         # anulowano
         if self.isCanceled():
-            MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
-            MessageUtils.pushWarning(self.iface, 'Pobieranie danych EGiB zostało przerwane.')
+            MessageUtils.pushLogWarning(
+                f'Przerwano zadanie: "{self.description()}"'
+            )
+            MessageUtils.pushWarning(
+                self.iface, "Pobieranie danych EGiB zostało przerwane."
+            )
             return
 
-        # parsowanie XML w głównym wątku - lxml w wątku zadania powodował crash QGIS
+        # parsowanie XML w głównym wątku - lxml w
+        # wątku zadania powodował crash QGIS
         if result:
-            self.name_error, name_layers, prefix = WfsEgib.workOnXml(self.path, self.caps_url, self.teryt)
+            self.name_error, name_layers, prefix = WfsEgib.workOnXml(
+                self.path, self.caps_url, self.teryt
+            )
 
         # sukces - pobieranie warstw w osobnym zadaniu
         if result and self.name_error == STATUS_SUCCESS:
@@ -56,28 +64,46 @@ class DownloadWfsEgibTask(QgsTask):
                 teryt=self.teryt,
                 name_layers=name_layers,
                 prefix=prefix,
-                iface=self.iface
+                iface=self.iface,
             )
             QgsApplication.taskManager().addTask(task)
             return
 
         # błędy
-        MessageUtils.pushLogWarning('Nie udało się pobrać wszystkich danych EGiB')
-        MessageUtils.pushWarning(self.iface, 'Niektóre warstwy EGiB nie zostały pobrane. Szczegóły w raporcie błędu.')
+        MessageUtils.pushLogWarning(
+            "Nie udało się pobrać wszystkich danych EGiB"
+        )
+        MessageUtils.pushWarning(
+            self.iface,
+            "Niektóre warstwy EGiB nie zostały pobrane. "
+            "Szczegóły w raporcie błędu.",
+        )
 
         if self.name_error and self.name_error != STATUS_SUCCESS:
             title = "Informacje o warstwach EGiB"
-            MessageUtils.pushMessageBoxCritical(self.iface.mainWindow(), title, self.name_error)
+            MessageUtils.pushMessageBoxCritical(
+                self.iface.mainWindow(), title, self.name_error
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych EGiB')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych EGiB")
         super().cancel()
 
 
 class DownloadWfsEgibLayersTask(QgsTask):
     """QgsTask pobierania warstw WFS EGiB"""
 
-    def __init__(self, description, folder, path, caps_url, teryt, name_layers, prefix, iface):
+    def __init__(
+        self,
+        description,
+        folder,
+        path,
+        caps_url,
+        teryt,
+        name_layers,
+        prefix,
+        iface,
+    ):
         super().__init__(description, QgsTask.Flag.CanCancel)
         self.name_error = ""
         self.wfsEgib = None
@@ -92,7 +118,12 @@ class DownloadWfsEgibLayersTask(QgsTask):
     def run(self):
         self.wfsEgib = WfsEgib()
         self.name_error = self.wfsEgib.saveGML(
-            self.path, self.caps_url, self.teryt, self.name_layers, self.prefix, obj=self
+            self.path,
+            self.caps_url,
+            self.teryt,
+            self.name_layers,
+            self.prefix,
+            obj=self,
         )
         self.wfsEgib = None
 
@@ -104,25 +135,40 @@ class DownloadWfsEgibLayersTask(QgsTask):
     def finished(self, result):
         # anulowano
         if self.isCanceled() or self.name_error == STATUS_CANCELED:
-            MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
-            MessageUtils.pushWarning(self.iface, 'Pobieranie danych EGiB zostało przerwane.')
+            MessageUtils.pushLogWarning(
+                f'Przerwano zadanie: "{self.description()}"'
+            )
+            MessageUtils.pushWarning(
+                self.iface, "Pobieranie danych EGiB zostało przerwane."
+            )
             return
 
         # sukces
         if result:
             FileUtils.openFile(self.folder)
-            MessageUtils.pushLogInfo('Pobrano dane EGiB')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane EGiB dla powiatów zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane EGiB")
+            MessageUtils.pushSuccess(
+                self.iface,
+                "Udało się! Dane EGiB dla powiatów zostały pobrane.",
+            )
             return
 
         # błędy warstw
-        MessageUtils.pushLogWarning('Nie udało się pobrać wszystkich danych EGiB')
-        MessageUtils.pushWarning(self.iface, 'Niektóre warstwy EGiB nie zostały pobrane. Szczegóły w raporcie błędu.')
+        MessageUtils.pushLogWarning(
+            "Nie udało się pobrać wszystkich danych EGiB"
+        )
+        MessageUtils.pushWarning(
+            self.iface,
+            "Niektóre warstwy EGiB nie zostały pobrane. "
+            "Szczegóły w raporcie błędu.",
+        )
 
         if self.name_error and self.name_error != STATUS_SUCCESS:
             title = "Informacje o warstwach EGiB"
-            MessageUtils.pushMessageBoxCritical(self.iface.mainWindow(), title, self.name_error)
+            MessageUtils.pushMessageBoxCritical(
+                self.iface.mainWindow(), title, self.name_error
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych EGiB')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych EGiB")
         super().cancel()

@@ -14,15 +14,27 @@ from qgis.core import (
     QgsCoordinateTransform,
     QgsNetworkAccessManager,
     QgsBlockingNetworkRequest,
-    QgsTask
+    QgsTask,
 )
 from qgis.PyQt.QtWidgets import QMessageBox, QProgressDialog, QWidget
 from qgis.PyQt.QtGui import QIcon, QPalette, QPixmap
-from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest, QNetworkAccessManager
+from qgis.PyQt.QtNetwork import (
+    QNetworkReply,
+    QNetworkRequest,
+    QNetworkAccessManager,
+)
 import requests
 import ssl
 import urllib3
-from qgis.PyQt.QtCore import Qt, QCoreApplication, QUrl, QUrlQuery, QEventLoop, QTimer, QT_VERSION_STR
+from qgis.PyQt.QtCore import (
+    Qt,
+    QCoreApplication,
+    QUrl,
+    QUrlQuery,
+    QEventLoop,
+    QTimer,
+    QT_VERSION_STR,
+)
 from .constants import (
     TIMEOUT_MS,
     MAX_ATTEMPTS,
@@ -47,7 +59,7 @@ from .constants import (
     MSG_NETWORK_ERROR,
     MSG_NO_CONNECTION,
     USER_AGENT_HEADER,
-    CONNECTION_HEADER
+    CONNECTION_HEADER,
 )
 from functools import partial
 import lxml.etree as ET
@@ -75,27 +87,30 @@ class LegacySslAdapter(requests.adapters.HTTPAdapter):
         ctx.options |= 0x4  # ssl.OP_LEGACY_SERVER_CONNECT
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-        kwargs['ssl_context'] = ctx
+        kwargs["ssl_context"] = ctx
         return super().init_poolmanager(*args, **kwargs)
 
 
 class LayersUtils:
-
     @staticmethod
     def pointToCrs(point, project, dest_crs):
         """zamiana układu na wybrany układ"""
-        crsDest = QgsCoordinateReferenceSystem(f'EPSG:{dest_crs}')
+        crsDest = QgsCoordinateReferenceSystem(f"EPSG:{dest_crs}")
         xform = QgsCoordinateTransform(project.crs(), crsDest, project)
         return xform.transform(point)
 
     @staticmethod
     def layerToCrs(layer, dest_crs):
         """zamiana układu na 1992"""
-        proc = processing.run("native:reprojectlayer",
-                              {'INPUT': layer,
-                               'TARGET_CRS': QgsCoordinateReferenceSystem(f'EPSG:{dest_crs}'),
-                               'OUTPUT': 'TEMPORARY_OUTPUT'})
-        return proc['OUTPUT']
+        proc = processing.run(
+            "native:reprojectlayer",
+            {
+                "INPUT": layer,
+                "TARGET_CRS": QgsCoordinateReferenceSystem(f"EPSG:{dest_crs}"),
+                "OUTPUT": "TEMPORARY_OUTPUT",
+            },
+        )
+        return proc["OUTPUT"]
 
     @staticmethod
     def createPointsFromPointLayer(layer):
@@ -135,17 +150,17 @@ class LayersUtils:
                 punktyList.append(bbox.center())
             else:
                 params = {
-                    'TYPE': 0,
-                    'EXTENT': bbox,
-                    'HSPACING': density,
-                    'VSPACING': density,
-                    'HOVERLAY': 0,
-                    'VOVERLAY': 0,
-                    'CRS': QgsCoordinateReferenceSystem('EPSG:2180'),
-                    'OUTPUT': 'memory:TEMPORARY_OUTPUT'
+                    "TYPE": 0,
+                    "EXTENT": bbox,
+                    "HSPACING": density,
+                    "VSPACING": density,
+                    "HOVERLAY": 0,
+                    "VOVERLAY": 0,
+                    "CRS": QgsCoordinateReferenceSystem("EPSG:2180"),
+                    "OUTPUT": "memory:TEMPORARY_OUTPUT",
                 }
                 proc = processing.run("qgis:creategrid", params)
-                punkty = proc['OUTPUT']
+                punkty = proc["OUTPUT"]
 
                 for pointFeat in punkty.getFeatures():
                     point = pointFeat.geometry().asPoint()
@@ -168,20 +183,23 @@ class LayersUtils:
 
 
 class FilterUtils:
-
     @staticmethod
     def onlyNewest(data_file_list):
         """filtruje listę tylko do najnowszych plików według arkuszy"""
         updated_dict = {}
         for data_file in data_file_list:
-            godlo = data_file.get('godlo')
-            aktualnosc = data_file.get('aktualnosc')
-            if godlo not in updated_dict or aktualnosc > updated_dict[godlo].get('aktualnosc'):
+            godlo = data_file.get("godlo")
+            aktualnosc = data_file.get("aktualnosc")
+            if godlo not in updated_dict or aktualnosc > updated_dict[
+                godlo
+            ].get("aktualnosc"):
                 updated_dict[godlo] = data_file
         return list(updated_dict.values())
 
     @staticmethod
-    def removeDuplicatesFromListOfDicts(dict_list: List[Dict[Any, Any]]) -> List[Dict[Any, Any]]:
+    def removeDuplicatesFromListOfDicts(
+        dict_list: List[Dict[Any, Any]],
+    ) -> List[Dict[Any, Any]]:
         seen = set()
         unique_dict_list = []
         for _dict in dict_list:
@@ -193,7 +211,6 @@ class FilterUtils:
 
 
 class FileUtils:
-
     @staticmethod
     def openFile(filename):
         """otwiera folder/plik niezależnie od systemu operacyjnego"""
@@ -205,25 +222,35 @@ class FileUtils:
             os.startfile(abs_path)  # nosec B606
         else:
             import subprocess  # nosec B404
+
             opener = "open" if sys.platform == "darwin" else "xdg-open"
-            subprocess.Popen([opener, abs_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # nosec B603
+            subprocess.Popen(
+                [opener, abs_path],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )  # nosec B603
 
     @staticmethod
     def createReport(file_path, headers, obj_list, file_name_from_url=True):
-        file_path = f'{file_path}_{datetime.datetime.now().strftime("%Y%m%d%H%M%S")}.txt'
+        file_path = f"{file_path}_{datetime.datetime.now():%Y%m%d%H%M%S}.txt"
         if file_name_from_url:
-            obj_list = [{**obj, 'url': obj.get('url', '').split('/')[-1]} for obj in obj_list]
-        valid_headers = {header: key for header, key in headers.items() if
-                         any(key in obj for obj in obj_list)}
-        with open(file_path, 'w') as report_file:
-            report_file.write(','.join(valid_headers.keys()) + '\n')
+            obj_list = [
+                {**obj, "url": obj.get("url", "").split("/")[-1]}
+                for obj in obj_list
+            ]
+        valid_headers = {
+            header: key
+            for header, key in headers.items()
+            if any(key in obj for obj in obj_list)
+        }
+        with open(file_path, "w") as report_file:
+            report_file.write(",".join(valid_headers.keys()) + "\n")
             for obj in obj_list:
-                row = [str(obj.get(key, '')) for key in valid_headers.values()]
-                report_file.write(','.join(row) + '\n')
+                row = [str(obj.get(key, "")) for key in valid_headers.values()]
+                report_file.write(",".join(row) + "\n")
 
 
 class MessageUtils:
-
     @staticmethod
     def pushMessageBoxCritical(parent, title: str, message: str):
         msg_box = QMessageBox(parent)
@@ -232,7 +259,7 @@ class MessageUtils:
         msg_box.setText(message)
         msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
 
-        if hasattr(parent, 'plugin_icon'):
+        if hasattr(parent, "plugin_icon"):
             msg_box.setWindowIcon(QIcon(parent.plugin_icon))
 
         msg_box.exec()
@@ -245,7 +272,7 @@ class MessageUtils:
         msg_box.setText(message)
         msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
 
-        if hasattr(parent, 'plugin_icon'):
+        if hasattr(parent, "plugin_icon"):
             msg_box.setWindowIcon(QIcon(parent.plugin_icon))
 
         msg_box.exec()
@@ -257,8 +284,7 @@ class MessageUtils:
         msg_box.setWindowTitle(title)
         msg_box.setText(message)
         msg_box.setStandardButtons(
-            QMessageBox.StandardButton.Yes |
-            QMessageBox.StandardButton.No
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
 
         result = msg_box.exec()
@@ -286,52 +312,40 @@ class MessageUtils:
     @staticmethod
     def pushMessage(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            'Informacja',
-            message,
-            level=Qgis.MessageLevel.Info,
-            duration=10
+            "Informacja", message, level=Qgis.MessageLevel.Info, duration=10
         )
 
     @staticmethod
     def pushSuccess(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            "Sukces",
-            message,
-            level=Qgis.MessageLevel.Success,
-            duration=0
+            "Sukces", message, level=Qgis.MessageLevel.Success, duration=0
         )
 
     @staticmethod
     def pushWarning(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            'Ostrzeżenie',
+            "Ostrzeżenie",
             message,
             level=Qgis.MessageLevel.Warning,
-            duration=10
+            duration=10,
         )
 
     @staticmethod
     def pushLogInfo(message: str) -> None:
         QgsMessageLog.logMessage(
-            message,
-            tag=PLUGIN_NAME,
-            level=Qgis.MessageLevel.Info
+            message, tag=PLUGIN_NAME, level=Qgis.MessageLevel.Info
         )
 
     @staticmethod
     def pushLogWarning(message: str) -> None:
         QgsMessageLog.logMessage(
-            message,
-            tag=PLUGIN_NAME,
-            level=Qgis.MessageLevel.Warning
+            message, tag=PLUGIN_NAME, level=Qgis.MessageLevel.Warning
         )
 
     @staticmethod
     def pushLogCritical(message: str) -> None:
         QgsMessageLog.logMessage(
-            message,
-            tag=PLUGIN_NAME,
-            level=Qgis.MessageLevel.Critical
+            message, tag=PLUGIN_NAME, level=Qgis.MessageLevel.Critical
         )
 
 
@@ -350,7 +364,9 @@ class BackgroundTasks:
             description,
             self._runInThread,
             fetch_func,
-            on_finished=partial(self._onTaskFinished, task_id, description, on_done)
+            on_finished=partial(
+                self._onTaskFinished, task_id, description, on_done
+            ),
         )
         self._tasks[task_id] = task
         QgsApplication.taskManager().addTask(task)
@@ -361,7 +377,9 @@ class BackgroundTasks:
         # QgsTask.fromFunction przekazuje zadanie jako pierwszy argument
         return fetch_func()
 
-    def _onTaskFinished(self, task_id, description, on_done, exception, result=None):
+    def _onTaskFinished(
+        self, task_id, description, on_done, exception, result=None
+    ):
         """Wywoływane przez QGIS w głównym wątku po zakończeniu zadania."""
         self._tasks.pop(task_id, None)
         if exception is not None:
@@ -373,7 +391,8 @@ class BackgroundTasks:
             on_done(result)
         except Exception as e:
             MessageUtils.pushLogWarning(
-                f"{description} - błąd w obsłudze wyniku: {type(e).__name__}: {e}"
+                f"{description} - błąd w obsłudze "
+                f"wyniku: {type(e).__name__}: {e}"
             )
 
     def cancelAll(self):
@@ -383,7 +402,6 @@ class BackgroundTasks:
 
 
 class NetworkUtils:
-
     def __init__(self):
         self.manager = QNetworkAccessManager()
         self.manager.setProxy(QgsNetworkAccessManager.instance().proxy())
@@ -402,8 +420,8 @@ class NetworkUtils:
         error_code = reply.error()
         error_str = reply.errorString()
 
-        status_attr = self._getAttributeEnum(NETWORK_ATTRS['HTTP_STATUS'])
-        reason_attr = self._getAttributeEnum(NETWORK_ATTRS['HTTP_REASON'])
+        status_attr = self._getAttributeEnum(NETWORK_ATTRS["HTTP_STATUS"])
+        reason_attr = self._getAttributeEnum(NETWORK_ATTRS["HTTP_REASON"])
         timeout_err = self._getErrorEnum(ERR_TIMEOUT)
 
         http_status = reply.attribute(status_attr)
@@ -425,7 +443,7 @@ class NetworkUtils:
     def _getAttributeEnum(self, attr_name):
         """Pobiera atrybut QNetworkRequest"""
         if VersionUtils.isCompatibleQtVersion(QT_VERSION_STR, 6):
-            if hasattr(QNetworkRequest, 'Attribute'):
+            if hasattr(QNetworkRequest, "Attribute"):
                 val = getattr(QNetworkRequest.Attribute, attr_name, None)
                 if val is not None:
                     return val
@@ -434,7 +452,7 @@ class NetworkUtils:
     def _getErrorEnum(self, attr_name):
         """Pobiera kod błędu QNetworkReply"""
         if VersionUtils.isCompatibleQtVersion(QT_VERSION_STR, 6):
-            if hasattr(QNetworkReply, 'NetworkError'):
+            if hasattr(QNetworkReply, "NetworkError"):
                 val = getattr(QNetworkReply.NetworkError, attr_name, None)
                 if val is not None:
                     return val
@@ -442,13 +460,19 @@ class NetworkUtils:
 
     def _setAttributes(self, request, timeout_ms):
         """Ustawia atrybuty zapytania"""
-        redirect_attr = self._getAttributeEnum(NETWORK_ATTRS['REDIRECT'])
+        redirect_attr = self._getAttributeEnum(NETWORK_ATTRS["REDIRECT"])
         if redirect_attr is not None:
-            redirect_policy_class = getattr(QNetworkRequest, REDIRECT_POLICY_NAME, QNetworkRequest)
-            redirect_policy = getattr(redirect_policy_class, REDIRECT_POLICY_NO_LESS_SAFE, DEFAULT_REDIRECT_POLICY)
+            redirect_policy_class = getattr(
+                QNetworkRequest, REDIRECT_POLICY_NAME, QNetworkRequest
+            )
+            redirect_policy = getattr(
+                redirect_policy_class,
+                REDIRECT_POLICY_NO_LESS_SAFE,
+                DEFAULT_REDIRECT_POLICY,
+            )
             request.setAttribute(redirect_attr, redirect_policy)
 
-        timeout_attr = self._getAttributeEnum(NETWORK_ATTRS['TIMEOUT'])
+        timeout_attr = self._getAttributeEnum(NETWORK_ATTRS["TIMEOUT"])
         if timeout_attr is not None:
             request.setAttribute(timeout_attr, timeout_ms)
 
@@ -481,8 +505,13 @@ class NetworkUtils:
         except UnicodeDecodeError:
             return True, f"BinaryData: {len(raw_data)} bytes"
 
-    def fetchContentAsync(self, url, on_done, params=None, timeout_ms=TIMEOUT_MS):
-        """Pobiera treść BEZ blokowania QGIS; wynik `on_done((is_success, result))`."""
+    def fetchContentAsync(
+        self, url, on_done, params=None, timeout_ms=TIMEOUT_MS
+    ):
+        """
+        Pobiera treść BEZ blokowania QGIS;
+        wynik `on_done((is_success, result))`.
+        """
         q_url = QUrl(url)
         if params:
             query = QUrlQuery()
@@ -499,28 +528,43 @@ class NetworkUtils:
         timeout_timer.timeout.connect(reply.abort)
         timeout_timer.start(timeout_ms)
         self._pending_replies.add(reply)
-        # partial trzyma też referencję do timera, dopóki odpowiedź nie przyjdzie
+        # partial trzyma też referencję do
+        # timera, dopóki odpowiedź nie przyjdzie
         reply.finished.connect(
-            partial(self._onAsyncReplyFinished, reply, timeout_timer, url, params, timeout_ms, on_done)
+            partial(
+                self._onAsyncReplyFinished,
+                reply,
+                timeout_timer,
+                url,
+                params,
+                timeout_ms,
+                on_done,
+            )
         )
 
-    def _onAsyncReplyFinished(self, reply, timeout_timer, url, params, timeout_ms, on_done):
+    def _onAsyncReplyFinished(
+        self, reply, timeout_timer, url, params, timeout_ms, on_done
+    ):
         timeout_timer.stop()
         self._pending_replies.discard(reply)
         has_error = self._hasErrorOccurred(reply)
         error_str = reply.errorString()
-        raw_data = b'' if has_error else reply.readAll().data()
+        raw_data = b"" if has_error else reply.readAll().data()
         reply.deleteLater()
 
         if self._cancelled:
             return
 
         if has_error:
-            MessageUtils.pushLogWarning(f"Qt: {error_str} ({url}) - próba przez requests")
+            MessageUtils.pushLogWarning(
+                f"Qt: {error_str} ({url}) - próba przez requests"
+            )
             self._background.run(
-                f'Pobieranie (requests): {url}',
-                partial(self._fetchContentWithRequests, url, params, timeout_ms),
-                partial(self._onRequestsFallbackFinished, url, on_done)
+                f"Pobieranie (requests): {url}",
+                partial(
+                    self._fetchContentWithRequests, url, params, timeout_ms
+                ),
+                partial(self._onRequestsFallbackFinished, url, on_done),
             )
             return
 
@@ -537,12 +581,17 @@ class NetworkUtils:
             return
         if result is None:
             # zadanie przerwane wyjątkiem - szczegóły zalogował BackgroundTasks
-            on_done((False, MSG_NETWORK_ERROR.format('zadanie przerwane', url)))
+            on_done(
+                (False, MSG_NETWORK_ERROR.format("zadanie przerwane", url))
+            )
             return
         on_done(result)
 
     def cancelAsync(self):
-        """Przerywa zapytania asynchroniczne; ich callbacki nie zostaną wywołane."""
+        """
+        Przerywa zapytania asynchroniczne;
+        ich callbacki nie zostaną wywołane.
+        """
         self._cancelled = True
         for reply in list(self._pending_replies):
             reply.abort()
@@ -568,8 +617,10 @@ class NetworkUtils:
         event_loop = QEventLoop()
         reply = self.manager.get(request)
         try:
-            with open(dest_path, 'wb') as f:
-                reply.readyRead.connect(partial(self._handleReadyRead, reply, f))
+            with open(dest_path, "wb") as f:
+                reply.readyRead.connect(
+                    partial(self._handleReadyRead, reply, f)
+                )
                 reply.finished.connect(event_loop.quit)
 
                 self._loopForCancel(obj, reply, event_loop)
@@ -583,7 +634,9 @@ class NetworkUtils:
 
         # Fallback: każda nieudana próba Qt skutkuje próbą przez requests
         if not status:
-            return self._downloadFileWithRequests(url, dest_path, obj, timeout_ms)
+            return self._downloadFileWithRequests(
+                url, dest_path, obj, timeout_ms
+            )
 
         return status, message
 
@@ -593,7 +646,9 @@ class NetworkUtils:
 
     def _loopForCancel(self, obj, reply, event_loop):
         cancel_timer = QTimer()
-        cancel_timer.timeout.connect(lambda: reply.abort() if (obj and obj.isCanceled()) else None)
+        cancel_timer.timeout.connect(
+            lambda: reply.abort() if (obj and obj.isCanceled()) else None
+        )
         cancel_timer.start(CANCEL_CHECK_MS)
 
         event_loop.exec()
@@ -617,32 +672,43 @@ class NetworkUtils:
     # Fallback do requests
 
     def _getSessionWithLegacySsl(self):
-        """Tworzy sesję requests dopuszczającą stare połączenia SSL (legacy renegotiation)"""
+        """Tworzy sesję requests dopuszczającą
+        stare połączenia SSL (legacy renegotiation)"""
         session = requests.Session()
         session.mount("https://", LegacySslAdapter())
 
-        session.headers.update({
-            "User-Agent": USER_AGENT_HEADER,
-            "Connection": CONNECTION_HEADER,
-        })
+        session.headers.update(
+            {
+                "User-Agent": USER_AGENT_HEADER,
+                "Connection": CONNECTION_HEADER,
+            }
+        )
 
         # Przekazanie proxy z QGIS
         proxy = self.manager.proxy()
         if proxy.hostName():
-            proxy_url = f"http://{proxy.user()}:{proxy.password()}@{proxy.hostName()}:{proxy.port()}" if proxy.user() else f"http://{proxy.hostName()}:{proxy.port()}"
+            proxy_url = (
+                f"http://{proxy.user()}:{proxy.password()}@"
+                f"{proxy.hostName()}:{proxy.port()}"
+                if proxy.user()
+                else f"http://{proxy.hostName()}:{proxy.port()}"
+            )
             session.proxies = {"http": proxy_url, "https": proxy_url}
 
         return session
 
-    def _downloadFileWithRequests(self, url, dest_path, obj=None, timeout_ms=TIMEOUT_MS):
+    def _downloadFileWithRequests(
+        self, url, dest_path, obj=None, timeout_ms=TIMEOUT_MS
+    ):
         try:
-            response = self._requestsGet(url, timeout_ms=timeout_ms, stream=True)
+            response = self._requestsGet(
+                url, timeout_ms=timeout_ms, stream=True
+            )
 
             response.raise_for_status()
 
-            with open(dest_path, 'wb') as f:
+            with open(dest_path, "wb") as f:
                 for chunk in response.iter_content(8192):
-
                     if obj and obj.isCanceled():
                         return False, MSG_DOWNLOAD_CANCELED
 
@@ -654,9 +720,13 @@ class NetworkUtils:
         except Exception as e:
             return self._handleRequestsError(e)
 
-    def _fetchContentWithRequests(self, url, params=None, timeout_ms=TIMEOUT_MS):
+    def _fetchContentWithRequests(
+        self, url, params=None, timeout_ms=TIMEOUT_MS
+    ):
         try:
-            response = self._requestsGet(url, params=params, timeout_ms=timeout_ms)
+            response = self._requestsGet(
+                url, params=params, timeout_ms=timeout_ms
+            )
 
             response.raise_for_status()
             return True, response.text
@@ -664,16 +734,14 @@ class NetworkUtils:
         except Exception as e:
             return self._handleRequestsError(e)
 
-    def _requestsGet(self, url, params=None, timeout_ms=TIMEOUT_MS, stream=False):
+    def _requestsGet(
+        self, url, params=None, timeout_ms=TIMEOUT_MS, stream=False
+    ):
         timeout_s = timeout_ms / 1000.0
         session = self._getSessionWithLegacySsl()
 
         response = session.get(
-            url,
-            params=params,
-            timeout=timeout_s,
-            stream=stream,
-            verify=False
+            url, params=params, timeout=timeout_s, stream=stream, verify=False
         )
 
         return response
@@ -710,48 +778,60 @@ class ServiceAPI:
         attempt = 0
         while attempt <= MAX_ATTEMPTS:
             attempt += 1
-            is_success, result = self.network_utils.fetchContent(url, params=params, timeout_ms=TIMEOUT_MS * 2)
+            is_success, result = self.network_utils.fetchContent(
+                url, params=params, timeout_ms=TIMEOUT_MS * 2
+            )
             if is_success:
                 return True, result
             time.sleep(2)
         return False, "Nieudana próba połączenia"
 
     def retreiveFile(self, url, destFolder, obj):
-        file_name = url.split('/')[-1]
-        if '?' in file_name:
-            file_name = (file_name.split('?')[-1].replace('=', '_')) + '.zip'
+        file_name = url.split("/")[-1]
+        if "?" in file_name:
+            file_name = (file_name.split("?")[-1].replace("=", "_")) + ".zip"
 
-        if 'Budynki3D' in url:
-            if 'LOD1' in url:
+        if "Budynki3D" in url:
+            if "LOD1" in url:
                 file_name = f"Budynki_3D_LOD1_{file_name}"
-            elif 'LOD2' in url:
+            elif "LOD2" in url:
                 file_name = f"Budynki_3D_LOD2_{file_name}"
 
-            if len(url.split('/')) == 9:
-                file_name = url.split('/')[6] + '_' + file_name
+            if len(url.split("/")) == 9:
+                file_name = url.split("/")[6] + "_" + file_name
 
-        elif 'PRG' in url:
+        elif "PRG" in url:
             file_name = f"PRG_{file_name}"
-        elif 'bdot10k' in url and 'Archiwum' not in url:
+        elif "bdot10k" in url and "Archiwum" not in url:
             file_name = f"bdot10k_{file_name}"
-        elif 'Archiwum' in url and 'bdot10k' in url:
-            file_name = "archiwalne_bdot10k_" + url.split('/')[5] + '_' + file_name
-        elif 'bdoo' in url:
-            file_name = "bdoo_" + 'rok' + url.split('/')[4] + '_' + file_name
-        elif 'ZestawieniaZbiorczeEGiB' in url:
-            file_name = "ZestawieniaZbiorczeEGiB_" + 'rok' + url.split('/')[4] + '_' + file_name
-        elif 'osnowa' in url:
+        elif "Archiwum" in url and "bdot10k" in url:
+            file_name = (
+                "archiwalne_bdot10k_" + url.split("/")[5] + "_" + file_name
+            )
+        elif "bdoo" in url:
+            file_name = "bdoo_" + "rok" + url.split("/")[4] + "_" + file_name
+        elif "ZestawieniaZbiorczeEGiB" in url:
+            file_name = (
+                "ZestawieniaZbiorczeEGiB_"
+                + "rok"
+                + url.split("/")[4]
+                + "_"
+                + file_name
+            )
+        elif "osnowa" in url:
             file_name = f"podstawowa_osnowa_{file_name}"
 
         path = os.path.join(destFolder, file_name)
         self.cleanupFile(path)
 
-        is_success, result = self.network_utils.downloadFile(url, path, obj=obj)
+        is_success, result = self.network_utils.downloadFile(
+            url, path, obj=obj
+        )
         if is_success:
             # folder otwieramy raz na zadanie - po pierwszym pobranym pliku
             if obj is None:
                 FileUtils.openFile(destFolder)
-            elif not getattr(obj, 'folder_opened', False):
+            elif not getattr(obj, "folder_opened", False):
                 FileUtils.openFile(destFolder)
                 obj.folder_opened = True
             return True, True
@@ -773,7 +853,9 @@ class ServiceAPI:
         # Parsowanie XML
         parser = ET.XMLParser(recover=True)
         try:
-            root = ET.fromstring(payload.encode(DEFAULT_ENCODING), parser=parser)
+            root = ET.fromstring(
+                payload.encode(DEFAULT_ENCODING), parser=parser
+            )
         except Exception:
             # gdyby serwer odesłał już bytes w UTF-8
             root = ET.fromstring(payload, parser=parser)
@@ -782,7 +864,9 @@ class ServiceAPI:
         #    lxml: root.nsmap może mieć None dla domyślnego ns
         ns_uri = None
         try:
-            ns_uri = root.nsmap.get(None)  # domyślna przestrzeń nazw, np. 'http://www.opengis.net/wms'
+            ns_uri = root.nsmap.get(
+                None
+            )  # domyślna przestrzeń nazw, np. 'http://www.opengis.net/wms'
         except AttributeError:
             ns_uri = None  # brak nsmap -> brak przestrzeni nazw
 
@@ -791,7 +875,10 @@ class ServiceAPI:
         if ns_uri:
             # XPath: tylko 'Layer' mające 'Name' -> bierzemy 'Layer/Name'
             ns = {"wms": ns_uri}
-            names = root.xpath(".//wms:Capability//wms:Layer[wms:Name]/wms:Name", namespaces=ns)
+            names = root.xpath(
+                ".//wms:Capability//wms:Layer[wms:Name]/wms:Name",
+                namespaces=ns,
+            )
             layers = [el.text for el in names if el is not None and el.text]
         else:
             # Bez przestrzeni nazw – klasyczne ścieżki
@@ -812,17 +899,22 @@ class ServiceAPI:
 
     def checkInternetConnection(self):
         # próba połączenia z serwerem np. gugik
-        is_success, _ = self.network_utils.fetchContent(ULDK_URL, timeout_ms=TIMEOUT_MS)
+        is_success, _ = self.network_utils.fetchContent(
+            ULDK_URL, timeout_ms=TIMEOUT_MS
+        )
         if not is_success and self.iface:
             MessageUtils.pushWarning(self.iface, MSG_NO_CONNECTION)
         return is_success
 
     def checkInternetConnectionAsync(self, on_done):
-        """Jak checkInternetConnection, ale bez blokowania; wynik `on_done(is_connected)`."""
+        """
+        Jak checkInternetConnection, ale
+        bez blokowania; wynik `on_done(is_connected)`.
+        """
         self.network_utils.fetchContentAsync(
             ULDK_URL,
             partial(self._onInternetChecked, on_done),
-            timeout_ms=TIMEOUT_MS
+            timeout_ms=TIMEOUT_MS,
         )
 
     @staticmethod
@@ -835,16 +927,23 @@ class ServiceAPI:
             try:
                 os.remove(path)
             except PermissionError:
-                MessageUtils.pushLogWarning(f'Nie udało się usunąć pliku {path} - plik jest używany przez inny proces')
+                MessageUtils.pushLogWarning(
+                    f"Nie udało się usunąć pliku {path} - "
+                    "plik jest używany przez inny proces"
+                )
             except OSError as e:
-                MessageUtils.pushLogWarning(f"Błąd podczas usuwania pliku {path}: {e}")
+                MessageUtils.pushLogWarning(
+                    f"Błąd podczas usuwania pliku {path}: {e}"
+                )
 
 
 class ParsingUtils:
-
     @staticmethod
     def getSafelyFloat(value):
-        """Konwertuje wartość na float, obsługując przecinki i jednostki (np. '1.00 m')."""
+        """
+        Konwertuje wartość na float,
+        obsługując przecinki i jednostki (np. '1.00 m').
+        """
         if value is None:
             return 0.0
 
@@ -854,7 +953,7 @@ class ParsingUtils:
         if not isinstance(value, str):
             return 0.0
 
-        val_clean = value.replace(',', '.')
+        val_clean = value.replace(",", ".")
 
         try:
             parts = val_clean.split()
@@ -862,55 +961,81 @@ class ParsingUtils:
                 return 0.0
             val_numeric_candidate = parts[0]
         except IndexError:
-            MessageUtils.pushLogWarning(f"Błąd konwersji wartości na float: {value}")
+            MessageUtils.pushLogWarning(
+                f"Błąd konwersji wartości na float: {value}"
+            )
             return 0.0
         try:
             return float(val_numeric_candidate)
         except ValueError:
-            MessageUtils.pushLogWarning(f"Błąd konwersji wartości na float: {value}")
+            MessageUtils.pushLogWarning(
+                f"Błąd konwersji wartości na float: {value}"
+            )
             return 0.0
         except TypeError:
-            MessageUtils.pushLogWarning(f"Błąd konwersji wartości na float: {value}")
+            MessageUtils.pushLogWarning(
+                f"Błąd konwersji wartości na float: {value}"
+            )
             return 0.0
 
 
 class VersionUtils:
-
     @staticmethod
     def isCompatibleQtVersion(cur_version, tar_version):
         return cur_version.startswith(QT_VER[tar_version])
 
 
 class ThemeUtils:
-    """Wspólne dla okien wtyczki (główny dock, okno wyboru branży QGIS Feed): motyw jasny/ciemny i logo."""
+    """
+    Wspólne dla okien wtyczki (główny dock, okno
+    wyboru branży QGIS Feed): motyw jasny/ciemny i logo.
+    """
 
     PLUGIN_DIR = os.path.dirname(__file__)
 
     @staticmethod
     def isDarkTheme():
         """Ciemny motyw QGIS (np. Night Mapping) albo ciemna paleta systemu."""
-        name = ''  # domyślnie - gdy QGIS nie poda nazwy motywu albo wystąpi wyjątek
+        # domyślnie - gdy QGIS nie poda nazwy motywu albo wystąpi wyjątek
+        name = ""
         try:
-            theme_name = (QgsApplication.themeName() or '').lower()
+            theme_name = (QgsApplication.themeName() or "").lower()
             if theme_name:
                 name = theme_name
         except AttributeError as e:
-            MessageUtils.pushLogCritical(f"Atrybut motywu jest niedostępny (AttributeError): {e}")
+            MessageUtils.pushLogCritical(
+                f"Atrybut motywu jest niedostępny (AttributeError): {e}"
+            )
         except RuntimeError as e:
-            MessageUtils.pushLogCritical(f"Aplikacja QGIS nie jest w pełni zainicjalizowana (RuntimeError): {e}")
+            MessageUtils.pushLogCritical(
+                "Aplikacja QGIS nie jest w pełni zainicjalizowana "
+                f"(RuntimeError): {e}"
+            )
         except TypeError as e:
-            MessageUtils.pushLogCritical(f"Nieoczekiwany typ danych przy pobieraniu motywu (TypeError): {e}")
+            MessageUtils.pushLogCritical(
+                "Nieoczekiwany typ danych przy pobieraniu motywu "
+                f"(TypeError): {e}"
+            )
         except Exception as e:
             MessageUtils.pushLogCritical(f"Nieoczekiwany błąd: {e}")
 
-        if 'night' in name or 'dark' in name:
+        if "night" in name or "dark" in name:
             return True
-        return QgsApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
+        return (
+            QgsApplication.palette()
+            .color(QPalette.ColorRole.Window)
+            .lightness()
+            < 128
+        )
 
     @staticmethod
     def repolishAll(window):
-        """Pełne przeliczenie stylu okna i wszystkich jego widgetów (po zmianie właściwości "theme").
-        Widgety mogły zostać ostylowane, zanim okno dostało tę właściwość (setStyleSheet sam tego nie robi przed show())."""
+        """
+        Pełne przeliczenie stylu okna i wszystkich jego widgetów
+        (po zmianie właściwości "theme").
+        Widgety mogły zostać ostylowane, zanim okno dostało tę właściwość
+        (setStyleSheet sam tego nie robi przed show()).
+        """
         for widget in [window] + window.findChildren(QWidget):
             widget.style().unpolish(widget)
             widget.style().polish(widget)
@@ -918,12 +1043,17 @@ class ThemeUtils:
 
     @staticmethod
     def setLogo(label, filename, height):
-        """Wstawia logo z images/ do etykiety, w skali ekranu (bez rozpikselowania przy 125-150%)."""
-        pix = QPixmap(os.path.join(ThemeUtils.PLUGIN_DIR, 'images', filename))
+        """
+        Wstawia logo z images/ do etykiety, w skali
+        ekranu (bez rozpikselowania przy 125-150%).
+        """
+        pix = QPixmap(os.path.join(ThemeUtils.PLUGIN_DIR, "images", filename))
         if pix.isNull():
             return
         dpr = label.devicePixelRatioF()
-        pix = pix.scaledToHeight(int(height * dpr), Qt.TransformationMode.SmoothTransformation)
+        pix = pix.scaledToHeight(
+            int(height * dpr), Qt.TransformationMode.SmoothTransformation
+        )
         pix.setDevicePixelRatio(dpr)
         label.setScaledContents(False)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
