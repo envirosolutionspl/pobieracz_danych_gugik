@@ -1,11 +1,10 @@
 name: "Testy jednostkowe (QGIS)"
 
 on:
-  push:
-    branches: [master, dev]
   pull_request:
-    branches: [master]
+    branches: [master, dev]
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -2,10 +2,9 @@ name: Check Security and Quality of the Code
 
 on:
   workflow_call:
-  push:
-    branches: [master, dev]
+  workflow_dispatch:
   pull_request:
-    branches: [master]
+    branches: [master, dev]
 
 permissions:
   contents: read
@@ -88,3 +87,26 @@ jobs:
       - name: Show report
         if: always()
         run: cat "$RUNNER_TEMP/secrets.txt" >> "$GITHUB_STEP_SUMMARY"
+
+  file-mode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check file modes (max 644)
+        run: |
+          bad=$(git ls-files -s | awk '$1 != "100644" {print $1, $4}')
+          if [ -n "$bad" ]; then
+            {
+              echo "### Pliki z niedozwolonym trybem (dozwolony tylko 644)"
+              echo '```'
+              echo "$bad"
+              echo '```'
+              echo 'Naprawa: `git update-index --chmod=-x <plik>`'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "$bad" | while read -r mode file; do
+              echo "::error file=$file::Niedozwolony tryb pliku $mode (dozwolony 100644)"
+            done
+            exit 1
+          fi
+          echo "Wszystkie pliki mają tryb 644." >> "$GITHUB_STEP_SUMMARY"
