@@ -2,7 +2,8 @@ from qgis.utils import iface
 from .utils import MessageUtils, NetworkUtils
 from lxml import etree
 
-from .constants import EGIB_WFS_URL, TIMEOUT_MS, NAZWA_ZBIORU_EGIB
+from .constants import (EGIB_WFS_URL, TIMEOUT_MS,
+                        NAZWA_ZBIORU_EGIB, PBEG_URL_PART)
 
 
 class EgibAPI:
@@ -41,16 +42,15 @@ class EgibAPI:
                     else ""
                 )
                 data_dict[teryt] = link.split("?")[0] if link else ""
-        first_part = "https://mapy.geoportal.gov.pl/wss/ext/"
 
         data_dict.update(
             {
-                "2062": f"{first_part}PowiatoweBazyEwidencjiGruntow/2062"
+                "2062": f"{PBEG_URL_PART}PowiatoweBazyEwidencjiGruntow/2062"
             }
         )
         data_dict.update(
             {
-                "2007": f"{first_part}PowiatoweBazyEwidencjiGruntow/2007"
+                "2007": f"{PBEG_URL_PART}PowiatoweBazyEwidencjiGruntow/2007"
             }
         )
 

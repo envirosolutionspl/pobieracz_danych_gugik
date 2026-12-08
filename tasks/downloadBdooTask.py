@@ -25,9 +25,6 @@ class DownloadBdooTask(QgsTask):
             self.url = f"{BDOO_WMS_URL}{rok}/PL.PZGiK.201.{teryt}.zip"
         elif level == 2:
             pass
-            # self.url = (
-            # f"https://opendata.geoportal.gov.pl/bdot10k/{teryt[:2]}/{teryt}_GML.zip"
-            # )
 
         self.iface = iface
         self.service_api = ServiceAPI()
