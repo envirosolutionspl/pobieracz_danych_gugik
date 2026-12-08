@@ -3,6 +3,9 @@ from datetime import datetime
 PZGIK_URL = "https://mapy.geoportal.gov.pl/wss/service/PZGIK"
 OPENDATA_URL = "https://opendata.geoportal.gov.pl"
 INTEGRACJA_URL = "https://integracja.gugik.gov.pl"
+OPENDATA_URL = "https://opendata.geoportal.gov.pl"
+
+HOME_LINK = "https://envirosolutions.pl/wtyczki-qgis/pobieracz-danych-gugik/"
 
 AEROTRAINGULACJA_WMS_URL = f"{PZGIK_URL}/ZDJ/WMS/Aerotriangulacja?"
 BDOO_WMS_URL = f"{OPENDATA_URL}/bdoo/"
@@ -41,6 +44,9 @@ ZDJECIA_LOTNICZE_WMS_URL = (
 MESH3D_WMS_URL = (
     "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/WMS/ModeleSiatkowe3D?"
 )
+
+# Pierwsza część adresu URL do Powiatowych Baz Ewidencji Gruntu
+PBEG_URL_PART = "https://mapy.geoportal.gov.pl/wss/ext/"
 
 # url do sprawdzania połączenia z internetem
 ULDK_URL = "https://uldk.gugik.gov.pl/"
@@ -344,14 +350,14 @@ WMS_GET_FEATURE_INFO_PARAMS = {
 # warstwy dla mesh3D
 MESH3D_SKOROWIDZE_LAYERS = ["SkorowidzeModeleSiatkowe3D"]
 
-PRG_URL = "https://integracja.gugik.gov.pl/PRG/pobierz.php?"
+PRG_URL = f"{INTEGRACJA_URL}/PRG/pobierz.php?"
 
 CURRENT_YEAR = datetime.now().year
 MIN_YEAR_BUILDINGS_3D = 1970
 OKRES_DOSTEPNYCH_DANYCH_LOD = range(MIN_YEAR_BUILDINGS_3D, CURRENT_YEAR + 1)
 
 FEED_URL = "https://qgisfeed.envirosolutions.pl/"
-INDUSTRIES_URL = "https://qgisfeed.envirosolutions.pl/api/v1/industries/"
+INDUSTRIES_URL = f"{FEED_URL}api/v1/industries/"
 INDUSTRIES_TIMEOUT_MS = 3000
 
 # Klucze QgsSettings wspólne dla wszystkich
@@ -523,7 +529,6 @@ GROUPBOXES_VISIBILITY_MAP = {
     ],
 }
 
-OPENDATA_URL = "https://opendata.geoportal.gov.pl"
 TYFLO_URL = f"{OPENDATA_URL}/Mapy/Tyflologiczne"
 BDOT_URL = f"{OPENDATA_URL}/bdot10k"
 BDOT_2021_URL = f"{BDOT_URL}/schemat2021"
@@ -585,30 +590,28 @@ EGIB_TERYT_MAPPING = {
     "32_zachodniopomorskie": "32",
 }
 
-WFS_URL_START = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/"
-
 WFS_URL_MAPPING = {
-    "Ortofotomapa": f"{WFS_URL_START}ORTO/WFS/Skorowidze",
+    "Ortofotomapa": f"{PZGIK_URL}/ORTO/WFS/Skorowidze",
     "Prawdziwa Ortofotomapa": (
-        f"{WFS_URL_START}ORTO/WFS/SkorowidzPrawdziwejOrtofotomapy"
+        f"{PZGIK_URL}/ORTO/WFS/SkorowidzPrawdziwejOrtofotomapy"
     ),
     "LIDAR (PL-KRON86-NH)": (
-        f"{WFS_URL_START}DanePomiaroweLidarKRON86/WFS/Skorowidze"
+        f"{PZGIK_URL}/DanePomiaroweLidarKRON86/WFS/Skorowidze"
     ),
     "LIDAR (PL-EVRF2007-NH)": (
-        f"{WFS_URL_START}DanePomiaroweLidarEVRF2007/WFS/Skorowidze"
+        f"{PZGIK_URL}/DanePomiaroweLidarEVRF2007/WFS/Skorowidze"
     ),
     "NMT (PL-KRON86-NH)": (
-        f"{WFS_URL_START}NumerycznyModelTerenuKRON86/WFS/Skorowidze"
+        f"{PZGIK_URL}/NumerycznyModelTerenuKRON86/WFS/Skorowidze"
     ),
     "NMT (PL-EVRF2007-NH)": (
-        f"{WFS_URL_START}NumerycznyModelTerenuEVRF2007/WFS/Skorowidze"
+        f"{PZGIK_URL}/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze"
     ),
     "NMPT (PL-KRON86-NH)": (
-        f"{WFS_URL_START}NumerycznyModelPokryciaTerenuKRON86/WFS/Skorowidze"
+        f"{PZGIK_URL}/NumerycznyModelPokryciaTerenuKRON86/WFS/Skorowidze"
     ),
     "NMPT (PL-EVRF2007-NH)": (
-        f"{WFS_URL_START}NumerycznyModelPokryciaTerenuEVRF2007/WFS/Skorowidze"
+        f"{PZGIK_URL}/NumerycznyModelPokryciaTerenuEVRF2007/WFS/Skorowidze"
     ),
 }
 
@@ -627,8 +630,6 @@ POZIOMY_UPROSZCZENIA = {
 
 
 # ------ Wygląd: pomoc, kolory linków i logo w stopce zależne od motywu -------
-
-HOME_LINK = "https://envirosolutions.pl/wtyczki-qgis/pobieracz-danych-gugik/"
 
 FOOTER_LINK_COLORS = {"light": "#4a5250", "dark": "#b8c0bc"}
 

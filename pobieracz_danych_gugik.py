@@ -1716,7 +1716,7 @@ class PobieraczDanychGugik:
                 "Pobieranie wojewódzkiej paczki "
                 f"BDOO dla {wojewodztwoName}({teryt})"
             ),
-            folder=self.dockwidget.folder_filefWidget.filePath(),
+            folder=self.dockwidget.folder_fileWidget.filePath(),
             level=1,
             rok=rok,
             teryt=teryt,
