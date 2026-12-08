@@ -1,15 +1,12 @@
 name: Qt5 and Qt6 compatibility checker
 
 on:
-  push:
+  pull_request:
     branches: [master, dev]
     paths:
       - "**.py"
       - ".github/workflows/qt5-qt6-compat.yml"
-  pull_request:
-    branches: [master]
-    paths:
-      - "**.py"
+  workflow_dispatch:
 
 
 jobs:
