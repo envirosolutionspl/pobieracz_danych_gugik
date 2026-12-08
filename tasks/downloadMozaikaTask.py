@@ -29,12 +29,18 @@ class DownloadMozaikaTask(QgsTask):
         total = len(self.mozaikaList)
         results = []
         for mozaika in self.mozaikaList:
-            mozaika_url = mozaika.get('url')
+            mozaika_url = mozaika.get("url")
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {mozaika_url}')
-            res, self.exception = self.service_api.retreiveFile(url=mozaika_url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {mozaika_url}"
+            )
+            res, self.exception = self.service_api.retreiveFile(
+                url=mozaika_url, destFolder=self.folder, obj=self
+            )
             self.setProgress(self.progress() + 100 / total)
             results.append(res)
         if not any(results):
@@ -53,21 +59,38 @@ class DownloadMozaikaTask(QgsTask):
         result is the return value from self.run.
         """
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane linii mozaikowania')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane linii mozaikowania zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane linii mozaikowania")
+            MessageUtils.pushSuccess(
+                self.iface,
+                "Udało się! Dane linii mozaikowania zostały pobrane.",
+            )
 
         else:
             if self.exception is None:
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych linii mozaikowania')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych linii mozaikowania"
+                )
             elif isinstance(self.exception, BaseException):
-                MessageUtils.pushLogWarning("Nie udało się pobrać danych linii mozaikowania. Wystąpił błąd: " + str(self.exception))
-            MessageUtils.pushWarning(self.iface, 'Dane linii mozaikowania nie zostały pobrane.')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych linii "
+                    "mozaikowania. Wystąpił błąd: "
+                    + str(self.exception)
+                )
+            MessageUtils.pushWarning(
+                self.iface, "Dane linii mozaikowania nie zostały pobrane."
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych linii mozaikowania')
+        MessageUtils.pushLogWarning(
+            "Anulowano pobieranie danych linii mozaikowania"
+        )
         super().cancel()
 
     def _createReport(self):
         for obj in self.mozaikaList:
-            obj['rok'] = obj.get('zgloszenie').split('.')[3]
-        FileUtils.createReport(os.path.join(self.folder, 'pobieracz_mozaika'), HEADERS_MAPPING['MOZAIKA_HEADERS'], self.mozaikaList)
+            obj["rok"] = obj.get("zgloszenie").split(".")[3]
+        FileUtils.createReport(
+            os.path.join(self.folder, "pobieracz_mozaika"),
+            HEADERS_MAPPING["MOZAIKA_HEADERS"],
+            self.mozaikaList,
+        )

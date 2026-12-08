@@ -19,21 +19,30 @@ class DownloadPrngTask(QgsTask):
 
     def run(self):
         MessageUtils.pushLogInfo(f'Rozpoczęto zadanie: "{self.description()}"')
-        MessageUtils.pushLogInfo(f'Pobieram {self.url}')
-        _, self.exception = self.service_api.retreiveFile(url=self.url, destFolder=self.folder, obj=self)
+        MessageUtils.pushLogInfo(f"Pobieram {self.url}")
+        _, self.exception = self.service_api.retreiveFile(
+            url=self.url, destFolder=self.folder, obj=self
+        )
         return not self.isCanceled()
 
     def finished(self, result):
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane PRNG')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane PRNG zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane PRNG")
+            MessageUtils.pushSuccess(
+                self.iface, "Udało się! Dane PRNG zostały pobrane."
+            )
         else:
             if self.exception is None:
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych PRNG')
+                MessageUtils.pushLogWarning("Nie udało się pobrać danych PRNG")
             elif isinstance(self.exception, BaseException):
-                MessageUtils.pushLogWarning("Nie udało się pobrać danych PRNG. Wystąpił błąd: " + str(self.exception))
-            MessageUtils.pushWarning(self.iface, 'Dane PRNG nie zostały pobrane.')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych PRNG. Wystąpił błąd: "
+                    + str(self.exception)
+                )
+            MessageUtils.pushWarning(
+                self.iface, "Dane PRNG nie zostały pobrane."
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych PRNG')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych PRNG")
         super().cancel()

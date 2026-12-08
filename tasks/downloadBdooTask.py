@@ -1,6 +1,4 @@
-from qgis.core import (
-    QgsTask
-)
+from qgis.core import QgsTask
 
 from ..constants import BDOO_WMS_URL
 from ..utils import MessageUtils, ServiceAPI
@@ -27,27 +25,36 @@ class DownloadBdooTask(QgsTask):
             self.url = f"{BDOO_WMS_URL}{rok}/PL.PZGiK.201.{teryt}.zip"
         elif level == 2:
             pass
-            # self.url = f"https://opendata.geoportal.gov.pl/bdot10k/{teryt[:2]}/{teryt}_GML.zip"
 
         self.iface = iface
         self.service_api = ServiceAPI()
 
     def run(self):
         MessageUtils.pushLogInfo(f'Rozpoczęto zadanie: "{self.description()}"')
-        MessageUtils.pushLogInfo(f'Pobieram {self.url}')
-        is_success, message = self.service_api.retreiveFile(url=self.url, destFolder=self.folder, obj=self)
+        MessageUtils.pushLogInfo(f"Pobieram {self.url}")
+        is_success, message = self.service_api.retreiveFile(
+            url=self.url, destFolder=self.folder, obj=self
+        )
         self.exception = message
         return is_success and not self.isCanceled()
 
     def finished(self, result):
         if result:
-            MessageUtils.pushLogInfo('Pobrano dane BDOO')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane BDOO zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane BDOO")
+            MessageUtils.pushSuccess(
+                self.iface, "Udało się! Dane BDOO zostały pobrane."
+            )
         else:
-            error_msg = str(self.exception) if self.exception and self.exception is not True else "Błąd nieznany"
+            error_msg = (
+                str(self.exception)
+                if self.exception and self.exception is not True
+                else "Błąd nieznany"
+            )
             MessageUtils.pushLogWarning(f"Błąd BDOO: {error_msg}")
-            MessageUtils.pushWarning(self.iface, 'Dane BDOO nie zostały pobrane')
+            MessageUtils.pushWarning(
+                self.iface, "Dane BDOO nie zostały pobrane"
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych BDOO')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych BDOO")
         super().cancel()

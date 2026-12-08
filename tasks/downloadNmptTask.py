@@ -30,21 +30,27 @@ class DownloadNmptTask(QgsTask):
         total = len(self.nmptList)
         results = []
         for nmpt in self.nmptList:
-            nmpt_url = nmpt.get('url')
+            nmpt_url = nmpt.get("url")
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {nmpt_url}')
-            res, self.exception = self.service_api.retreiveFile(url=nmpt_url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {nmpt_url}"
+            )
+            res, self.exception = self.service_api.retreiveFile(
+                url=nmpt_url, destFolder=self.folder, obj=self
+            )
             self.setProgress(self.progress() + 100 / total)
             results.append(res)
         if not any(results):
             return False
 
         FileUtils.createReport(
-            os.path.join(self.folder, 'pobieracz_nmpt'),
-            HEADERS_MAPPING['NMT_HEADERS'],
-            self.nmptList
+            os.path.join(self.folder, "pobieracz_nmpt"),
+            HEADERS_MAPPING["NMT_HEADERS"],
+            self.nmptList,
         )
         if self.isCanceled():
             return False
@@ -61,16 +67,23 @@ class DownloadNmptTask(QgsTask):
         result is the return value from self.run.
         """
         if result and self.exception:
-            MessageUtils.pushLogInfo('Pobrano dane NMPT')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Dane NMPT zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano dane NMPT")
+            MessageUtils.pushSuccess(
+                self.iface, "Udało się! Dane NMPT zostały pobrane."
+            )
 
         else:
             if self.exception is None:
-                MessageUtils.pushLogWarning('Nie udało się pobrać danych NMPT')
+                MessageUtils.pushLogWarning("Nie udało się pobrać danych NMPT")
             elif isinstance(self.exception, BaseException):
-                MessageUtils.pushLogWarning("Nie udało się pobrać danych NMPT. Wystąpił błąd: " + str(self.exception))
-            MessageUtils.pushWarning(self.iface, 'Dane NMPT nie zostały pobrane.')
+                MessageUtils.pushLogWarning(
+                    "Nie udało się pobrać danych NMPT. Wystąpił błąd: "
+                    + str(self.exception)
+                )
+            MessageUtils.pushWarning(
+                self.iface, "Dane NMPT nie zostały pobrane."
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych NMPT')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych NMPT")
         super().cancel()

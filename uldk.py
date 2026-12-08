@@ -2,7 +2,13 @@ import json
 from functools import partial
 
 from .utils import MessageUtils, NetworkUtils
-from .constants import LOCAL_API_URL, GET_VOIVODESHIP_ENDPOINT, GET_COUNTY_ENDPOINT, GET_COMMUNE_ENDPOINT, TIMEOUT_MS
+from .constants import (
+    LOCAL_API_URL,
+    GET_VOIVODESHIP_ENDPOINT,
+    GET_COUNTY_ENDPOINT,
+    GET_COMMUNE_ENDPOINT,
+    TIMEOUT_MS,
+)
 
 
 class RegionFetch:
@@ -10,8 +16,8 @@ class RegionFetch:
 
     # nazwy z ADMINISTRATIVE_UNITS_OBJECTS -> endpoint REST
     UNIT_ENDPOINTS = {
-        'getPowiatByTeryt': GET_COUNTY_ENDPOINT,
-        'getGminaByTeryt': GET_COMMUNE_ENDPOINT,
+        "getPowiatByTeryt": GET_COUNTY_ENDPOINT,
+        "getGminaByTeryt": GET_COMMUNE_ENDPOINT,
     }
 
     def __init__(self):
@@ -23,7 +29,9 @@ class RegionFetch:
         unit_dict = {}
         url = f"{LOCAL_API_URL}{endpoint}"
         MessageUtils.pushLogInfo(f"Pobieranie danych z: {url}")
-        is_success, result = self.network_utils.fetchJson(url, timeout_ms=TIMEOUT_MS)
+        is_success, result = self.network_utils.fetchJson(
+            url, timeout_ms=TIMEOUT_MS
+        )
         if not is_success:
             MessageUtils.pushLogWarning(result)
             return unit_dict
@@ -34,9 +42,11 @@ class RegionFetch:
         unit_dict = {}
         try:
             for item in items:
-                unit_dict[item['teryt']] = item['name']
+                unit_dict[item["teryt"]] = item["name"]
         except KeyError as e:
-            MessageUtils.pushLogWarning(f"Struktura danych jest niepoprawna: {str(e)}")
+            MessageUtils.pushLogWarning(
+                f"Struktura danych jest niepoprawna: {str(e)}"
+            )
         except Exception as e:
             MessageUtils.pushLogWarning(f"Inny błąd przy pobieraniu: {str(e)}")
         return unit_dict
@@ -62,11 +72,13 @@ class RegionFetch:
         self.network_utils.fetchContentAsync(
             url,
             partial(self._onUnitDictFetched, on_done),
-            timeout_ms=TIMEOUT_MS
+            timeout_ms=TIMEOUT_MS,
         )
 
     def _onUnitDictFetched(self, on_done, fetch_result):
-        """Odpowiedź REST -> słownik {teryt: nazwa}; pusty słownik przy błędzie."""
+        """
+        Odpowiedź REST -> słownik {teryt: nazwa}; pusty słownik przy błędzie.
+        """
         is_success, result = fetch_result
         if not is_success:
             MessageUtils.pushLogWarning(result)
@@ -84,11 +96,13 @@ class RegionFetch:
         return self._fetchingWojewodztwa
 
     def fetchWojewodztwaAsync(self, on_done):
-        """Pobiera województwa bez blokowania i zapamiętuje je w `wojewodztwoDict`."""
+        """
+        Pobiera województwa bez blokowania i zapamiętuje je w `wojewodztwoDict`
+        """
         self._fetchingWojewodztwa = True
         self._fetchUnitDictAsync(
             GET_VOIVODESHIP_ENDPOINT,
-            partial(self._onWojewodztwaFetched, on_done)
+            partial(self._onWojewodztwaFetched, on_done),
         )
 
     def _onWojewodztwaFetched(self, on_done, unit_dict):
@@ -98,7 +112,10 @@ class RegionFetch:
         on_done(unit_dict)
 
     def fetchUnitsByTerytAsync(self, func_name, teryt, on_done):
-        """Pobiera powiaty/gminy bez blokowania; `func_name` jak w ADMINISTRATIVE_UNITS_OBJECTS."""
+        """
+        Pobiera powiaty/gminy bez blokowania;
+        `func_name` jak w ADMINISTRATIVE_UNITS_OBJECTS.
+        """
         if not teryt:
             on_done({})
             return

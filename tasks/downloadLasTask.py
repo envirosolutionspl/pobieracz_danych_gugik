@@ -1,7 +1,5 @@
 import os
-from qgis.core import (
-    QgsTask
-)
+from qgis.core import QgsTask
 from ..utils import MessageUtils, FileUtils, ServiceAPI
 from ..constants import HEADERS_MAPPING
 
@@ -32,12 +30,18 @@ class DownloadLasTask(QgsTask):
         MessageUtils.pushLogInfo(f'Rozpoczęto zadanie: "{self.description()}"')
         results = []
         for las in self.lasList:
-            las_url = las.get('url')
+            las_url = las.get("url")
             if self.isCanceled():
-                MessageUtils.pushLogWarning(f'Przerwano zadanie: "{self.description()}"')
+                MessageUtils.pushLogWarning(
+                    f'Przerwano zadanie: "{self.description()}"'
+                )
                 return False
-            MessageUtils.pushLogInfo(f'Rozpoczęto pobieranie danych z linku: {las_url}')
-            is_success, message = self.service_api.retreiveFile(url=las_url, destFolder=self.folder, obj=self)
+            MessageUtils.pushLogInfo(
+                f"Rozpoczęto pobieranie danych z linku: {las_url}"
+            )
+            is_success, message = self.service_api.retreiveFile(
+                url=las_url, destFolder=self.folder, obj=self
+            )
             self.setProgress(self.progress() + 100 / self.total)
             results.append(is_success)
             if is_success:
@@ -50,9 +54,9 @@ class DownloadLasTask(QgsTask):
             return False
 
         FileUtils.createReport(
-            os.path.join(self.folder, 'pobieracz_las'),
-            HEADERS_MAPPING['LAS_HEADERS'],
-            self.lasList
+            os.path.join(self.folder, "pobieracz_las"),
+            HEADERS_MAPPING["LAS_HEADERS"],
+            self.lasList,
         )
         return True
 
@@ -67,19 +71,32 @@ class DownloadLasTask(QgsTask):
         result is the return value from self.run.
         """
         if not result:
-            MessageUtils.pushLogWarning("Nie udało się pobrać żadnych plików LAZ")
-            MessageUtils.pushWarning(self.iface, 'Nie udało się pobrać żadnych plików LAZ')
+            MessageUtils.pushLogWarning(
+                "Nie udało się pobrać żadnych plików LAZ"
+            )
+            MessageUtils.pushWarning(
+                self.iface, "Nie udało się pobrać żadnych plików LAZ"
+            )
             return
 
         if self.success_count == self.total:
-            MessageUtils.pushLogInfo('Pobrano wszystkie dane LAZ')
-            MessageUtils.pushSuccess(self.iface, 'Udało się! Wszystkie dane LAZ zostały pobrane.')
+            MessageUtils.pushLogInfo("Pobrano wszystkie dane LAZ")
+            MessageUtils.pushSuccess(
+                self.iface, "Udało się! Wszystkie dane LAZ zostały pobrane."
+            )
         else:
-            MessageUtils.pushLogInfo(f"Pobrano {self.success_count}/{self.total} plików LAZ")
+            MessageUtils.pushLogInfo(
+                f"Pobrano {self.success_count}/{self.total} plików LAZ"
+            )
             if self.errors:
-                MessageUtils.pushLogWarning("Nie pobrano plików:\n" + "\n".join(self.errors))
-            MessageUtils.pushWarning(self.iface, f"Pobrano {self.success_count}/{self.total} plików LAZ")
+                MessageUtils.pushLogWarning(
+                    "Nie pobrano plików:\n" + "\n".join(self.errors)
+                )
+            MessageUtils.pushWarning(
+                self.iface,
+                f"Pobrano {self.success_count}/{self.total} plików LAZ",
+            )
 
     def cancel(self):
-        MessageUtils.pushLogWarning('Anulowano pobieranie danych LAZ')
+        MessageUtils.pushLogWarning("Anulowano pobieranie danych LAZ")
         super().cancel()
