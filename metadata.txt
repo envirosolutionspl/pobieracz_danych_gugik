@@ -58,6 +58,7 @@ hasProcessingProvider=no
 changelog=
   Wersja 2.1.1
    * Poprawa stylistyki kodu - flake8
+   * Poprawa czyszczenia panelu w unload()
 
 #  Wersja 2.1.0
 #  * Zautomatyzowanie procesu publikacji wtyczek w repozytorium QGIS
