@@ -231,6 +231,7 @@ class PobieraczDanychGugik:
         # disconnects
         self.dockwidget.closingPlugin.disconnect(self.onClosePlugin)
 
+        self.dockwidget.deleteLater()
         # remove this statement if dockwidget is to remain
         # for reuse if plugin is reopened
         # Commented next statement since it causes QGIS crashe
@@ -248,8 +249,25 @@ class PobieraczDanychGugik:
 
         self.regionFetch.network_utils.cancelAsync()
         self.service_api.network_utils.cancelAsync()
+
+        for tool in vars(self).values():
+            if isinstance(tool, QgsMapToolEmitPoint):
+                self.canvas.unsetMapTool(tool)
+
         if self.dockwidget is not None and not sip.isdeleted(self.dockwidget):
             self.dockwidget.wfsFetch.network_utils.cancelAsync()
+            try:
+                self.dockwidget.closingPlugin.disconnect(self.onClosePlugin)
+            except TypeError as e:
+                MessageUtils.pushLogWarning(
+                    "unload(): sygnał closingPlugin nie był podłączony"
+                    f"({e}). run() przerwał się przez przepięciem sygnałów. "
+                    "Panel i tak zostanie usunięty."
+                )
+                self.iface.removeDockWidget(self.dockwidget)
+                self.dockwidget.deleteLater()
+            self.dockwidget = None
+            self.pluginIsActive = False
 
         for action in self.actions:
             self.iface.removePluginMenu("&EnviroSolutions", action)
